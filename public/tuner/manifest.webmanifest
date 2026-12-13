@@ -1,0 +1,18 @@
+{
+  "name": "Tuner",
+  "short_name": "Tuner",
+  "description": "Chromatic instrument tuner with bass, guitar and custom tunings.",
+  "id": "/tuner",
+  "start_url": "/tuner",
+  "scope": "/tuner",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#edf1ec",
+  "theme_color": "#edf1ec",
+  "icons": [
+    { "src": "/tuner/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/tuner/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/tuner/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/tuner/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

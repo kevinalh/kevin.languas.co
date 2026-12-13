@@ -11,9 +11,18 @@ interface Props {
   ogType?: string;
   /** Large link preview image; `src` is relative to the site root. */
   image?: { src: string; alt: string; width: number; height: number };
+  /** Icon iOS uses when the page is added to the home screen. */
+  appleTouchIcon?: string;
 }
 
-const { title, description, keywords, ogType = "website", image } = Astro.props;
+const {
+  title,
+  description,
+  keywords,
+  ogType = "website",
+  image,
+  appleTouchIcon = "/apple-touch-icon.png",
+} = Astro.props;
 // With `build.format: "file"` the pathname ends in `.html`; strip it so the
 // canonical URL matches the extensionless URL Cloudflare serves.
 const pathname = Astro.url.pathname
@@ -30,7 +39,7 @@ const imageUrl = image && new URL(image.src, Astro.site).href;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" href={appleTouchIcon} />
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
     {keywords && <meta name="keywords" content={keywords} />}

@@ -1,0 +1,343 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { NAME } from "@/lib/site";
+import { GAUGE } from "@/lib/tuner/gauge";
+import { DEFAULT_A4, MAX_A4, MIN_A4 } from "@/lib/tuner/notes";
+
+const { cx, cy, radius, point } = GAUGE;
+const ticks = Array.from({ length: 21 }, (_, i) => -50 + i * 5).map((cents) => {
+  const length = cents === 0 ? 16 : cents % 10 === 0 ? 10 : 5;
+  const outer = point(cents, radius - 8);
+  const inner = point(cents, radius - 8 - length);
+  return { cents, outer, inner };
+});
+const arc = (from: number, to: number, r: number) => {
+  const [x1, y1] = point(from, r);
+  const [x2, y2] = point(to, r);
+  return `M${x1} ${y1}A${r} ${r} 0 0 1 ${x2} ${y2}`;
+};
+const label = (cents: number) => point(cents, radius + 12);
+---
+
+<BaseLayout
+  title={`Tuner · ${NAME}`}
+  description="A chromatic instrument tuner with guitar, bass, ukulele and string presets. Runs in your browser, works offline, and no audio ever leaves your device."
+  appleTouchIcon="/tuner/apple-touch-icon.png"
+>
+  <link slot="head" rel="manifest" href="/tuner/manifest.webmanifest" />
+
+  <div class="mx-auto flex max-w-lg flex-col gap-6 px-5 py-8 sm:py-12">
+    <header class="flex items-baseline justify-between gap-4">
+      <h1 class="text-2xl font-bold">Tuner</h1>
+      <a href="/" class="link text-sm">kevin.languas.co</a>
+    </header>
+
+    <section
+      id="display"
+      data-signal="off"
+      data-tune="none"
+      aria-label="Tuner display"
+      class="tuner-display rounded-2xl border border-line px-4 pt-6 pb-5"
+    >
+      <div class="flex items-end justify-center">
+        <span id="note-name" class="text-8xl leading-none font-bold">–</span>
+        <span id="note-octave" class="-mb-2 ml-1 w-8 text-3xl font-semibold text-subtle"
+        ></span>
+      </div>
+      <p class="mt-3 flex justify-center gap-4 text-sm text-subtle tabular-nums">
+        <span id="cents">&nbsp;</span>
+        <span id="frequency">&nbsp;</span>
+      </p>
+
+      <svg
+        viewBox={`0 0 ${cx * 2} ${cy + 16}`}
+        class="mx-auto mt-2 w-full max-w-sm"
+        role="img"
+        aria-label="Needle: left is flat, right is sharp"
+      >
+        <path d={arc(-50, 50, radius)} class="gauge-track" />
+        <path d={arc(-3, 3, radius)} class="gauge-zone" />
+        {
+          ticks.map(({ cents, outer, inner }) => (
+            <line
+              x1={outer[0]}
+              y1={outer[1]}
+              x2={inner[0]}
+              y2={inner[1]}
+              class={cents === 0 ? "gauge-tick gauge-tick-center" : "gauge-tick"}
+            />
+          ))
+        }
+        <text x={label(-50)[0]} y={label(-50)[1]} class="gauge-label">♭</text>
+        <text x={label(50)[0]} y={label(50)[1]} class="gauge-label">♯</text>
+        <g id="needle" class="gauge-needle" transform={`rotate(0 ${cx} ${cy})`}>
+          <line x1={cx} y1={cy} x2={cx} y2={cy - radius + 4} />
+        </g>
+        <circle cx={cx} cy={cy} r="5" class="gauge-hub" />
+      </svg>
+
+      <div class="strobe mt-4" aria-hidden="true">
+        <div id="strobe-coarse" class="strobe-band strobe-coarse"></div>
+        <div id="strobe-fine" class="strobe-band strobe-fine"></div>
+      </div>
+
+      <p id="hint" class="mt-4 text-center text-sm font-medium text-subtle">
+        Tap start, then play a string
+      </p>
+    </section>
+
+    <button
+      id="toggle"
+      type="button"
+      class="rounded-full bg-accent px-6 py-3 text-lg font-semibold text-(--page) hover:opacity-90 disabled:opacity-60"
+    >
+      Start tuning
+    </button>
+    <p id="status" role="status" class="-mt-2 text-center text-sm text-muted empty:hidden">
+    </p>
+
+    <div class="flex flex-col gap-4 rounded-2xl border border-line p-4">
+      <div class="flex gap-2">
+        <div class="relative flex min-w-0 flex-1 flex-col gap-1.5">
+          <label for="tuning" class="text-sm font-medium text-muted">Tuning</label>
+          <input
+            id="tuning"
+            type="text"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="suggestions"
+            aria-describedby="reading"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            enterkeyhint="done"
+            placeholder="Any note"
+            class="field"
+          />
+          <ul
+            id="suggestions"
+            role="listbox"
+            aria-label="Suggested tunings"
+            class="suggestions"
+            hidden
+          >
+          </ul>
+        </div>
+        <div class="flex w-24 shrink-0 flex-col gap-1.5">
+          <label for="a4" class="text-sm font-medium text-muted">A4 (Hz)</label>
+          <input
+            id="a4"
+            type="number"
+            inputmode="decimal"
+            min={MIN_A4}
+            max={MAX_A4}
+            step="any"
+            value={DEFAULT_A4}
+            class="field text-center tabular-nums"
+          />
+        </div>
+      </div>
+      <p id="reading" class="-mt-2 text-sm text-subtle"></p>
+
+      <div id="strings-group" hidden>
+        <div id="strings" class="flex flex-wrap gap-2"></div>
+        <p class="mt-2 text-xs text-faint">
+          Follows the closest string. Tap one to lock it, and again to unlock.
+          Target frequencies in Hz.
+        </p>
+      </div>
+
+      <p class="text-xs text-faint">
+        Type notes in any form, like <code>A# C# F# B E</code> or
+        <code>BEADG</code>, or a name like <code>drop D</code>. Low string first.
+      </p>
+    </div>
+
+    <p class="text-center text-xs text-faint">
+      Audio is analysed on your device and never leaves it. A phone mic can
+      briefly catch an overtone on low strings; pluck gently near the neck if
+      the note jumps an octave. Add this page to your home screen to use it
+      offline.
+    </p>
+  </div>
+</BaseLayout>
+
+<script>
+  import { start } from "@/lib/tuner/app";
+  start();
+</script>
+
+<style>
+  .tuner-display {
+    transition: opacity 200ms;
+  }
+  .tuner-display[data-signal="off"] :is(#note-name, #note-octave, #cents, #frequency) {
+    opacity: 0.45;
+  }
+  .tuner-display[data-tune="in"] #note-name,
+  .tuner-display[data-tune="in"] #hint {
+    color: var(--accent);
+  }
+
+  .gauge-track {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 2;
+  }
+  .gauge-zone {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 10;
+    opacity: 0.35;
+  }
+  .gauge-tick {
+    stroke: var(--faint);
+    stroke-width: 1.5;
+  }
+  .gauge-tick-center {
+    stroke: var(--fg);
+    stroke-width: 2.5;
+  }
+  .gauge-label {
+    fill: var(--subtle);
+    font-size: 14px;
+    text-anchor: middle;
+    dominant-baseline: middle;
+  }
+  .gauge-needle line {
+    stroke: var(--fg);
+    stroke-width: 3;
+    stroke-linecap: round;
+    transition: stroke 150ms;
+  }
+  .gauge-hub {
+    fill: var(--fg);
+  }
+  .tuner-display[data-tune="in"] .gauge-needle line {
+    stroke: var(--accent);
+  }
+  .tuner-display[data-signal="off"] .gauge-needle {
+    opacity: 0.35;
+  }
+
+  /* A strobe: the bands drift left when flat, right when sharp, and stand
+     still when in tune. The fine band moves twice as fast for small errors. */
+  .strobe {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    border: 1px solid var(--line);
+  }
+  .strobe-band {
+    height: 14px;
+    width: calc(100% + 48px);
+    margin-left: -48px;
+    will-change: transform;
+  }
+  .strobe-coarse {
+    background: repeating-linear-gradient(90deg, var(--fg) 0 12px, transparent 12px 24px);
+  }
+  .strobe-fine {
+    background: repeating-linear-gradient(90deg, var(--fg) 0 6px, transparent 6px 12px);
+  }
+  .tuner-display[data-signal="off"] .strobe-band {
+    opacity: 0.25;
+  }
+  .tuner-display[data-tune="in"] .strobe-band {
+    --fg: var(--accent);
+  }
+
+  .field {
+    border-radius: 0.5rem;
+    border: 1px solid var(--line);
+    background: transparent;
+    padding: 0.5rem 0.75rem;
+    font-size: 1rem;
+    color: var(--fg);
+  }
+  .field:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+  }
+  select.field option,
+  select.field optgroup {
+    background: var(--page);
+  }
+  code {
+    font-size: 0.95em;
+    color: var(--subtle);
+  }
+
+  .suggestions {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    z-index: 10;
+    margin-top: 0.25rem;
+    max-height: 20rem;
+    overflow-y: auto;
+    border-radius: 0.75rem;
+    border: 1px solid var(--line);
+    background: var(--page);
+    padding: 0.25rem;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.15);
+  }
+  .suggestions :global(li) {
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+  }
+  .suggestions :global(li[aria-selected="true"]),
+  .suggestions :global(li:hover) {
+    background: color-mix(in oklab, var(--accent) 14%, transparent);
+  }
+  .suggestions :global(.option-title) {
+    font-weight: 600;
+  }
+  .suggestions :global(.option-notes) {
+    font-size: 0.875rem;
+    color: var(--subtle);
+  }
+  .suggestions :global(sub) {
+    font-size: 0.7em;
+  }
+
+  #strings :global(button) {
+    display: flex;
+    min-width: 3.5rem;
+    flex-direction: column;
+    align-items: center;
+    border-radius: 0.75rem;
+    border: 1px solid var(--line);
+    padding: 0.375rem 0.75rem;
+  }
+  #strings :global(.string-note) {
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+  #strings :global(.string-hz) {
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+  }
+  #strings :global(button[data-active]) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  #strings :global(button[aria-pressed="true"]) {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--page);
+  }
+  #strings :global(sub) {
+    margin-left: 1px;
+    font-weight: 400;
+    opacity: 0.75;
+  }
+</style>

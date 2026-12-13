@@ -44,6 +44,13 @@ The bio is written in Markdown in `src/content/bio.md`. Besides the HTML page,
 the build writes a Markdown version of the whole page to `/index.md` (see
 `src/pages/index.md.ts`) for agents and other non-browser readers.
 
+There's also a tuner at `/tuner` (see `src/lib/tuner/`): chromatic, with a
+single tuning field that suggests tunings as you type, from notes like
+`A# - C# - F# - B - E` (or just the start, `A# C#`) or names like `drop D`, an
+adjustable A4, and offline support through a service
+worker. It's the only page with JavaScript, so `public/_headers` gives it its
+own CSP. Its icons are rendered by `node scripts/tuner-icons.mjs`.
+
 The link preview image, `public/og.png`, is static. Regenerate it with
 `node scripts/og-image.mjs` when the name, role, or avatar changes.
 
