@@ -182,7 +182,7 @@ const label = (cents: number) => point(cents, radius + 12);
             >
           </div>
         </div>
-        <div id="strings" class="flex gap-1.5"></div>
+        <div id="strings" class="grid gap-1.5"></div>
         <div id="strings-help" popover class="help">
           <p>
             The tuner follows the string you play.{" "}
@@ -390,18 +390,19 @@ const label = (cents: number) => point(cents, radius + 12);
     font-size: 0.7em;
   }
 
-  /* Seven or eight strings on a phone: smaller frequencies so they fit. */
+  /* Seven or eight strings to a row on a phone: smaller frequencies so they fit. */
   @media (max-width: 30rem) {
     #strings[data-many] :global(.string-hz) {
       font-size: 0.625rem;
     }
   }
-  /* One row, sharing the width, so even eight strings fit on a phone. */
+  /* Up to eight strings share one row, which still fits on a phone; more wrap. */
+  #strings {
+    grid-template-columns: repeat(var(--columns, 6), minmax(0, 4.5rem));
+  }
   #strings :global(button) {
     display: flex;
-    flex: 1 1 0;
     min-width: 0;
-    max-width: 4.5rem;
     flex-direction: column;
     align-items: center;
     border-radius: 0.75rem;

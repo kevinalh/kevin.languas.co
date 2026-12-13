@@ -23,6 +23,8 @@ const TEXT_INTERVAL = 100;
 /** Time constant of the needle's easing, in seconds. */
 const NEEDLE_SMOOTHING = 0.08;
 const RECENT_LIMIT = 5;
+/** String buttons per row before they wrap. */
+const MAX_PER_ROW = 8;
 /** How long a string must stay in tune to count as tuned (and unlock). */
 const TUNED_HOLD = 800;
 /** A tuned string loses its check mark once this many cents off. */
@@ -206,7 +208,10 @@ export function start(): void {
   }
 
   function renderStrings(): void {
-    ui.strings.toggleAttribute("data-many", strings.length >= 7);
+    // At most eight to a row; beyond that, balanced rows (twelve is 6 + 6, not 8 + 4).
+    const columns = Math.ceil(strings.length / Math.ceil(strings.length / MAX_PER_ROW));
+    ui.strings.style.setProperty("--columns", String(columns));
+    ui.strings.toggleAttribute("data-many", columns >= 7);
     ui.strings.replaceChildren(
       ...strings.map((note, index) => {
         const button = document.createElement("button");
