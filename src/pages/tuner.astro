@@ -164,7 +164,7 @@ const label = (cents: number) => point(cents, radius + 12);
           />
         </div>
       </div>
-      <p id="reading" class="-mt-1 text-sm text-subtle sm:-mt-2"></p>
+      <p id="reading" class="-mt-1.5 text-sm text-subtle sm:-mt-2.5"></p>
 
       <div id="strings-group" class="flex flex-col gap-2" hidden>
         <div class="flex items-center justify-between gap-3">
@@ -396,9 +396,10 @@ const label = (cents: number) => point(cents, radius + 12);
       font-size: 0.625rem;
     }
   }
-  /* Up to eight strings share one row, which still fits on a phone; more wrap. */
+  /* Up to eight strings share the row's width, which still fits on a phone;
+     more wrap. */
   #strings {
-    grid-template-columns: repeat(var(--columns, 6), minmax(0, 4.5rem));
+    grid-template-columns: repeat(var(--columns, 6), minmax(0, 1fr));
   }
   #strings :global(button) {
     display: flex;

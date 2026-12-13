@@ -122,9 +122,15 @@ body {
   }
 }
 
-/* Display math from src/markdown/math.mjs; wide equations scroll on phones. */
-.prose .katex-display {
-  display: block;
-  overflow-x: auto;
+/* Math from src/markdown/math.mjs is MathML in the browser's math font, whose
+   letters run smaller than the body font's at the same size (KaTeX's own CSS
+   scales by 1.21em for the same reason). Wide display equations scroll. */
+.prose math {
+  font-size: 1.15em;
+}
+.prose math[display="block"] {
+  margin-block: 1.25em;
   padding-block: 0.25em;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
