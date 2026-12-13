@@ -23,6 +23,12 @@ const TEXT_INTERVAL = 100;
 /** Time constant of the needle's easing, in seconds. */
 const NEEDLE_SMOOTHING = 0.08;
 const RECENT_LIMIT = 5;
+/** Standard tunings offered when the field is empty and any string count goes. */
+const STANDARD_DEFAULTS: [number, string][] = [
+  [4, "bass-4"],
+  [5, "bass-5"],
+  [6, "guitar-6"],
+];
 /** String buttons per row before they wrap. */
 const MAX_PER_ROW = 8;
 /** How long a string must stay in tune to count as tuned (and unlock). */
@@ -359,17 +365,43 @@ export function start(): void {
     renderOptions();
   }
 
-  /** Recent tunings, offered when the field is focused but not yet edited. */
+  /**
+   * What the list offers before anything is typed: chromatic (unless that's
+   * the current mode), recent tunings, then standard tunings for the string
+   * count, so a first visit or a cleared field isn't empty or arbitrary.
+   */
+  function defaultOptions(): (Suggestion | null)[] {
+    const seen = new Set([formatTuning(strings)]);
+    const fresh = (option: Suggestion) => {
+      const key = formatTuning(option.strings);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    };
+    const recents = recent
+      .map((text) => readTuning(text)!)
+      .filter((tuning) => stringCount === null || tuning.length === stringCount)
+      .map((tuning) => ({ strings: tuning, ...describe(tuning), cost: 0 }))
+      .filter(fresh);
+    // With a string count, the standard tunings with that many strings (the
+    // instrument in use first); with any, the most common instruments'.
+    const standardFor = (count: number, preferred?: string) =>
+      suggest("standard", preferred, count).suggestions.filter(
+        (option) => option.name === "Standard" && option.strings.length === count,
+      );
+    const standards = (
+      stringCount === null
+        ? STANDARD_DEFAULTS.map(([count, id]) => standardFor(count, id).find((o) => o.id === id))
+        : standardFor(stringCount, described?.id).slice(0, 2)
+    )
+      .filter((option): option is Suggestion => option !== undefined)
+      .filter(fresh);
+    return [...(strings.length ? [null] : []), ...recents, ...standards];
+  }
+
+  /** Recent and standard tunings, offered when the field is focused but not yet edited. */
   function showRecent(): void {
-    const current = formatTuning(strings);
-    options = [
-      ...(strings.length ? [null] : []),
-      ...recent
-        .filter((text) => text !== current)
-        .map((text) => readTuning(text)!)
-        .filter((tuning) => stringCount === null || tuning.length === stringCount)
-        .map((tuning) => ({ strings: tuning, ...describe(tuning) })),
-    ];
+    options = defaultOptions();
     activeOption = -1;
     renderOptions();
   }
@@ -379,7 +411,8 @@ export function start(): void {
     const text = ui.tuning.value;
     if (!text.trim()) {
       typedA4 = undefined;
-      options = [null];
+      // Chromatic first: clearing the field and pressing Enter tunes any note.
+      options = [null, ...defaultOptions().filter((option) => option !== null)];
     } else {
       const result = suggest(text, described?.id, stringCount ?? undefined);
       typedA4 = result.a4;
