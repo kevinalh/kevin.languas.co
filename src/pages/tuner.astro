@@ -124,14 +124,21 @@ const label = (cents: number) => point(cents, radius + 12);
             placeholder="e.g. BEADG or drop D"
             class="field"
           />
-          <ul
-            id="suggestions"
-            role="listbox"
-            aria-label="Suggested tunings"
-            class="suggestions"
-            hidden
-          >
-          </ul>
+          <div id="suggest-panel" class="suggestions" hidden>
+            <!-- Pointer only: leaving the field closes the list, and typing
+                 "6 string" does the same from the keyboard. -->
+            <div class="count-filter" role="group" aria-label="Strings on your instrument">
+              <span>Strings</span>
+              {
+                ["", "4", "5", "6", "7", "8"].map((count) => (
+                  <button type="button" tabindex="-1" data-count={count} aria-pressed="false">
+                    {count || "Any"}
+                  </button>
+                ))
+              }
+            </div>
+            <ul id="suggestions" role="listbox" aria-label="Suggested tunings"></ul>
+          </div>
         </div>
         <div class="flex w-28 shrink-0 flex-col gap-1.5">
           <div class="flex items-baseline justify-between gap-1">
@@ -299,7 +306,8 @@ const label = (cents: number) => point(cents, radius + 12);
   .suggestions {
     position: absolute;
     top: 100%;
-    right: 0;
+    /* As wide as the card: over the A4 column (w-28 and gap-2) too. */
+    right: -7.5rem;
     left: 0;
     z-index: 10;
     margin-top: 0.25rem;
@@ -310,6 +318,38 @@ const label = (cents: number) => point(cents, radius + 12);
     background: var(--page);
     padding: 0.25rem;
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.15);
+  }
+  .count-filter {
+    position: sticky;
+    top: -0.25rem;
+    z-index: 1;
+    background: var(--page);
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    padding: 0.125rem 0.5rem 0.375rem;
+    margin-bottom: 0.25rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.75rem;
+    color: var(--faint);
+  }
+  .count-filter span {
+    margin-right: auto;
+  }
+  .count-filter button {
+    min-width: 1.75rem;
+    border-radius: 9999px;
+    padding: 0.125rem 0.375rem;
+    color: var(--subtle);
+    font-variant-numeric: tabular-nums;
+  }
+  .count-filter button:hover {
+    background: var(--line);
+  }
+  .count-filter button[aria-pressed="true"] {
+    background: color-mix(in oklab, var(--accent) 14%, transparent);
+    color: var(--accent);
+    font-weight: 600;
   }
   .suggestions :global(li) {
     display: flex;

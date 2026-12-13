@@ -482,18 +482,39 @@ function rank(suggestions: Suggestion[]): Suggestion[] {
 }
 
 /**
+ * The instrument to prefer given a string count: the preferred one's family
+ * with that many strings (a bassist with six strings has a six-string bass),
+ * else bass for four or five and guitar for six or more.
+ */
+function withCount(preferred: string | undefined, count: number | undefined) {
+  if (count === undefined || templateById.get(preferred ?? "")?.strings.length === count) {
+    return preferred;
+  }
+  const family = preferred?.split("-")[0];
+  const sameFamily = TEMPLATES.find(
+    (t) => t.id.startsWith(`${family}-`) && t.strings.length === count,
+  );
+  return sameFamily?.id ?? (count <= 5 ? `bass-${count}` : `guitar-${count}`);
+}
+
+/**
  * Suggestions for what has been typed so far, best first, and any reference
  * pitch in it ("A=432", "442 Hz"). `preferred` is the template id of the
- * current tuning, which wins near-ties.
+ * current tuning, which wins near-ties. `strings` limits suggestions to that
+ * many strings, unless the text says otherwise: a count in it ("5 string")
+ * takes over, a complete list of other length is still read as typed, and
+ * nothing matching means the limit is dropped rather than showing nothing.
  */
 export function suggest(
   input: string,
   preferred?: string,
+  strings?: number,
 ): { suggestions: Suggestion[]; a4?: number } {
   const { text, a4 } = extractA4(normalize(input));
   const hints = hintsIn(text);
   const countMatch = /\b(\d{1,2})[\s-]*(?:strings?|str)\b/i.exec(text);
   const count = countMatch ? Number(countMatch[1]) : undefined;
+  preferred = withCount(preferred, count ?? strings);
 
   // Names contain note letters ("drop D") that are not strings, and a label
   // such as "Tuning:" comes before the notes.
@@ -504,17 +525,29 @@ export function suggest(
 
   const byCount = (s: Suggestion) => count === undefined || s.strings.length === count;
   const byHint = (s: Suggestion) => !hints.length || hints.some((h) => s.id.startsWith(h));
+  const limit = (list: Suggestion[]): Suggestion[] => {
+    if (count !== undefined || strings === undefined) return list;
+    const typed = tokens.length >= 2 ? tokens.length : undefined;
+    const kept = list.filter(
+      (s) =>
+        playable(s.strings) && (s.strings.length === strings || s.strings.length === typed),
+    );
+    return kept.length ? kept : list;
+  };
 
   if (tokens.length >= 2) {
-    return { suggestions: rank(fromNotes(tokens, hints, preferred).filter(byCount)), a4 };
+    return {
+      suggestions: rank(limit(fromNotes(tokens, hints, preferred).filter(byCount))),
+      a4,
+    };
   }
   // Name matches come before completions of a lone letter ("d" in "drop d").
   const named = [
-    ...fromPattern(text, hints, count, preferred),
+    ...fromPattern(text, hints, count ?? strings, preferred),
     ...fromNames(words(text), preferred).filter(byCount).filter(byHint),
   ].map((s) => ({ ...s, cost: s.cost - 100 }));
   const partial = tokens.length === 1 ? fromNotes(tokens, hints, preferred).filter(byCount) : [];
-  return { suggestions: rank([...named, ...partial]), a4 };
+  return { suggestions: rank(limit([...named, ...partial])), a4 };
 }
 
 /** Instrument and name for a stored tuning, whose octaves are known. */

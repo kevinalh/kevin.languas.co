@@ -47,6 +47,7 @@ const STORAGE = {
   tuning: "tuner:strings",
   recent: "tuner:recent-strings",
   inOrder: "tuner:auto-lock",
+  stringCount: "tuner:string-count",
 };
 
 const storage = {
@@ -145,6 +146,8 @@ export function start(): void {
     status: byId("status"),
     tuning: byId<HTMLInputElement>("tuning"),
     suggestions: byId<HTMLUListElement>("suggestions"),
+    suggestPanel: byId("suggest-panel"),
+    countButtons: [...document.querySelectorAll<HTMLButtonElement>(".count-filter button")],
     reading: byId("reading"),
     lockPill: byId("lock-pill"),
     inOrder: byId<HTMLInputElement>("in-order"),
@@ -173,6 +176,16 @@ export function start(): void {
    * neighbour's note than its own.
    */
   let inOrder = storage.get(STORAGE.inOrder) === "true";
+  /**
+   * Strings on the player's instrument, to narrow suggestions; null for any.
+   * Until chosen, that of the saved tuning, else a six-string.
+   */
+  const savedCount = storage.get(STORAGE.stringCount);
+  let stringCount: number | null =
+    savedCount === "any"
+      ? null
+      : Number(savedCount) ||
+        (strings.length >= 4 && strings.length <= 8 ? strings.length : 6);
   /** In auto-lock, a string was just finished; ignore it until a new pluck. */
   let awaitingPluck = false;
   let recent: string[] = [];
@@ -295,8 +308,12 @@ export function start(): void {
         return item;
       }),
     );
+    for (const button of ui.countButtons) {
+      const pressed = (Number(button.dataset.count) || null) === stringCount;
+      button.setAttribute("aria-pressed", String(pressed));
+    }
     const open = options.length > 0;
-    ui.suggestions.hidden = !open;
+    ui.suggestPanel.hidden = !open;
     ui.tuning.setAttribute("aria-expanded", String(open));
     if (open) ui.tuning.setAttribute("aria-activedescendant", `suggestion-${activeOption}`);
     else ui.tuning.removeAttribute("aria-activedescendant");
@@ -314,12 +331,26 @@ export function start(): void {
       ...(strings.length ? [null] : []),
       ...recent
         .filter((text) => text !== current)
-        .map((text) => {
-          const recentStrings = readTuning(text)!;
-          return { strings: recentStrings, ...describe(recentStrings) };
-        }),
+        .map((text) => readTuning(text)!)
+        .filter((tuning) => stringCount === null || tuning.length === stringCount)
+        .map((tuning) => ({ strings: tuning, ...describe(tuning) })),
     ];
     activeOption = -1;
+    renderOptions();
+  }
+
+  /** Suggestions for the typed text. */
+  function showSuggestions(): void {
+    const text = ui.tuning.value;
+    if (!text.trim()) {
+      typedA4 = undefined;
+      options = [null];
+    } else {
+      const result = suggest(text, described?.id, stringCount ?? undefined);
+      typedA4 = result.a4;
+      options = result.suggestions;
+    }
+    activeOption = 0;
     renderOptions();
   }
 
@@ -339,17 +370,7 @@ export function start(): void {
 
   ui.tuning.addEventListener("input", () => {
     editing = true;
-    const text = ui.tuning.value;
-    if (!text.trim()) {
-      typedA4 = undefined;
-      options = [null];
-    } else {
-      const result = suggest(text, described?.id);
-      typedA4 = result.a4;
-      options = result.suggestions;
-    }
-    activeOption = 0;
-    renderOptions();
+    showSuggestions();
   });
 
   ui.tuning.addEventListener("keydown", (event) => {
@@ -389,7 +410,15 @@ export function start(): void {
   });
 
   // Keep focus in the field while picking, so blur doesn't pick first.
-  ui.suggestions.addEventListener("pointerdown", (event) => event.preventDefault());
+  ui.suggestPanel.addEventListener("pointerdown", (event) => event.preventDefault());
+  for (const button of ui.countButtons) {
+    button.addEventListener("click", () => {
+      stringCount = Number(button.dataset.count) || null;
+      storage.set(STORAGE.stringCount, String(stringCount ?? "any"));
+      if (editing) showSuggestions();
+      else showRecent();
+    });
+  }
   ui.suggestions.addEventListener("click", (event) => {
     const item = (event.target as Element).closest<HTMLElement>("[data-index]");
     if (!item) return;
