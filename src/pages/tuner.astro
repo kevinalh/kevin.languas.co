@@ -33,10 +33,9 @@ const label = (cents: number) => point(cents, radius + 12);
   <link slot="head" rel="manifest" href="/tuner/manifest.webmanifest" />
 
   <div class="mx-auto flex max-w-lg flex-col gap-4 px-4 pt-4 pb-6 sm:gap-6 sm:px-5 sm:py-12">
-    <header class="flex items-baseline justify-between gap-4">
-      <h1 class="text-xl font-bold sm:text-2xl">Tuner</h1>
-      <a href="/" class="link text-sm">kevin.languas.co</a>
-    </header>
+    <!-- No visible header: the gauge says what this is. Screen readers still
+         get a title. -->
+    <h1 class="sr-only">Tuner</h1>
 
     <section
       id="display"
@@ -202,6 +201,10 @@ const label = (cents: number) => point(cents, radius + 12);
         </div>
       </div>
     </div>
+
+    <footer class="-mt-1 text-center text-xs text-faint sm:-mt-2">
+      by <a href="/" class="hover:text-subtle hover:underline">Kevin Languasco</a>
+    </footer>
   </div>
 </BaseLayout>
 
