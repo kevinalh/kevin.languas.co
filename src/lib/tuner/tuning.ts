@@ -110,9 +110,19 @@ const CATALOG: {
   { id: "guitar-6", name: "C standard", notes: "C2 F2 Bb2 Eb3 G3 C4" },
   { id: "guitar-6", name: "Drop B", notes: "B1 F#2 B2 E3 G#3 C#4" },
   { id: "guitar-6", name: "B standard", notes: "B1 E2 A2 D3 F#3 B3" },
-  { id: "guitar-6", name: "Double drop D", notes: "D2 A2 D3 G3 B3 D4" },
+  {
+    id: "guitar-6",
+    name: "Double drop D",
+    notes: "D2 A2 D3 G3 B3 D4",
+    songs: "Electioneering (Radiohead); Roman Candle, Satellite (Elliott Smith)",
+  },
   { id: "guitar-6", name: "DADGAD", notes: "D2 A2 D3 G3 A3 D4" },
-  { id: "guitar-6", name: "Open G", notes: "D2 G2 D3 G3 B3 D4" },
+  {
+    id: "guitar-6",
+    name: "Open G",
+    notes: "D2 G2 D3 G3 B3 D4",
+    songs: "Loomer (my bloody valentine)",
+  },
   { id: "guitar-6", name: "Open D", notes: "D2 A2 D3 F#3 A3 D4" },
   { id: "guitar-6", name: "Open E", notes: "E2 B2 E3 G#3 B3 E4" },
   { id: "guitar-6", name: "Open C", notes: "C2 G2 C3 G3 C4 E4" },
@@ -165,7 +175,11 @@ const CATALOG: {
     notes: "E2 A2 C#3 G#3 B3 E4",
     songs: "But the Regrets Are Killing Me (American Football)",
   },
-  { id: "guitar-6", notes: "D2 A2 D3 A3 C#4 E4", songs: "Honestly? (American Football)" },
+  {
+    id: "guitar-6",
+    notes: "D2 A2 D3 A3 C#4 E4",
+    songs: "Honestly? (American Football); Gagging Order (Radiohead)",
+  },
   {
     id: "guitar-6",
     notes: "E2 A2 D3 A3 B3 E4",
@@ -219,7 +233,7 @@ const CATALOG: {
   {
     id: "guitar-6",
     notes: "E2 G2 D3 G3 B3 E4",
-    songs: "Sugar Kane, Chapel Hill, Washing Machine (Sonic Youth)",
+    songs: "Sugar Kane, Chapel Hill, Washing Machine (Sonic Youth); Vegetable (Radiohead)",
     aliases: "queen bee and her pals teen age teenage riot",
   },
   {
@@ -260,6 +274,57 @@ const CATALOG: {
   { id: "guitar-6", notes: "A2 C3 C3 G3 G#3 C4", songs: "Silver Rocket (Sonic Youth)" },
   { id: "guitar-6", notes: "E2 G2 D3 G3 E4 D4", songs: "Dirty Boots (Sonic Youth)" },
   { id: "guitar-6", notes: "D2 Eb2 Bb2 Eb3 G3 G4", songs: "Incinerate (Sonic Youth)" },
+  {
+    id: "guitar-6",
+    notes: "E2 A2 D3 G3 A3 E4",
+    songs: "Airbag, Nice Dream (Radiohead); Brick by Boring Brick (Paramore)",
+  },
+  { id: "guitar-6", notes: "D2 A2 D3 G3 C4 D4", songs: "Daydreaming (Radiohead)" },
+  { id: "guitar-6", notes: "E2 A2 E3 G3 B3 E4", songs: "Reckoner (Radiohead)" },
+  { id: "guitar-6", notes: "D2 B2 D3 G3 B3 E4", songs: "There There (Radiohead)" },
+  { id: "guitar-6", notes: "D2 A2 D3 F3 C4 D4", songs: "Optimistic (Radiohead)" },
+  { id: "guitar-6", notes: "E2 A2 D3 G3 B3 D4", songs: "I Can't (Radiohead)" },
+  {
+    id: "guitar-6",
+    notes: "C2 G2 C3 G3 B3 E4",
+    songs: "These Are My Twisted Words (Radiohead); Memory (Alex G)",
+  },
+  { id: "guitar-6", notes: "D2 A2 D3 F#3 B3 E4", songs: "Sandy, Snot (Alex G)" },
+  {
+    id: "guitar-6",
+    notes: "D2 A2 D3 A3 B3 E4",
+    songs: "Gold Soundz, Stereo, AT&T (Pavement)",
+    aliases: "slacker",
+  },
+  {
+    id: "guitar-6",
+    notes: "C2 G2 D3 G3 B3 E4",
+    songs: "Fight This Generation, Loretta's Scars, Zurich Is Stained (Pavement)",
+    aliases: "lorettas",
+  },
+  { id: "guitar-6", notes: "C2 G2 D3 A3 B3 E4", songs: "Cut Your Hair, Fillmore Jive (Pavement)" },
+  { id: "guitar-6", notes: "Eb2 Bb2 D3 F3 Bb3 D4", songs: "Pueblo, Stop Breathin' (Pavement)" },
+  {
+    id: "guitar-6",
+    notes: "C2 G2 C3 E3 G3 C4",
+    songs: "Independence Day, Speed Trials, Ballad of Big Nothing (Elliott Smith)",
+  },
+  { id: "guitar-6", notes: "C2 G2 C3 E3 A3 D4", songs: "Clementine (Elliott Smith)" },
+  { id: "guitar-6", notes: "C2 G2 C3 F3 A3 C4", songs: "No Name No. 5 (Elliott Smith)" },
+  { id: "guitar-6", notes: "E2 B2 E3 F#3 B3 E4", songs: "Only Shallow (my bloody valentine)" },
+  { id: "guitar-6", notes: "F#2 C#3 F#3 A#3 C#4 F#4", songs: "Come In Alone (my bloody valentine)" },
+  { id: "guitar-6", notes: "D2 A2 D3 A3 A3 D4", songs: "Sometimes (my bloody valentine)" },
+  { id: "guitar-6", notes: "D2 A2 D3 G3 A3 E4", songs: "Don't Ask Why (my bloody valentine)" },
+  { id: "guitar-6", notes: "C2 F2 C3 F3 G3 C4", songs: "Who Sees You (my bloody valentine)" },
+  {
+    id: "guitar-6",
+    name: "All fourths",
+    notes: "E2 A2 D3 G3 C4 F4",
+    songs: "I Can See It (But I Can't Feel It) (my bloody valentine)",
+  },
+  { id: "guitar-6", name: "Open G minor", notes: "D2 G2 D3 G3 Bb3 D4", songs: "Big Exit (PJ Harvey)" },
+  { id: "guitar-6", notes: "C2 G2 C3 G3 Bb3 Eb4", songs: "Horses in My Dreams (PJ Harvey)" },
+  { id: "guitar-6", notes: "D2 A2 E3 F#3 B3 E4", songs: "All I Wanted (Paramore)" },
   { id: "ukulele", name: "Standard", notes: "G4 C4 E4 A4", aliases: "gcea uke" },
   { id: "ukulele", name: "Low G", notes: "G3 C4 E4 A4", aliases: "uke" },
   { id: "ukulele-baritone", name: "Standard", notes: "D3 G3 B3 E4", aliases: "uke" },
@@ -289,7 +354,11 @@ const catalog = CATALOG.map((entry) => {
     instrument,
     strings,
     key: keyOf(strings.map((s) => s.midi)),
-    words: words(`${name} ${instrument} ${entry.songs ?? ""} ${entry.aliases ?? ""}`),
+    words: words(`${name} ${instrument} ${entry.aliases ?? ""}`),
+    // Searched separately, so a lone note ("g") doesn't find "Alex G".
+    songWords: words(
+      (entry.songs ?? "").replace(/my bloody valentine/i, "$& mbv"),
+    ),
   };
 });
 const catalogByKey = new Map(catalog.map((entry) => [`${entry.id}:${entry.key}`, entry]));
@@ -536,16 +605,19 @@ function fromNotes(tokens: Token[], hints: string[], preferred?: string): Sugges
 function fromNames(query: string[], preferred?: string): Suggestion[] {
   if (!query.length) return [];
   const results: Suggestion[] = [];
+  const isNote = (word: string) => /^[a-g][#b♯♭]?$/.test(word);
+  const onlyNotes = query.every(isNote);
   catalog.forEach((entry, order) => {
     const used = new Set<number>();
     let exact = 0;
+    const entryWords = onlyNotes ? entry.words : [...entry.words, ...entry.songWords];
     for (const word of query) {
-      let index = entry.words.findIndex((w, i) => !used.has(i) && w === word);
+      let index = entryWords.findIndex((w, i) => !used.has(i) && w === word);
       if (index >= 0) exact++;
       // A note ("a" in "drop a", "f#") is not the start of a word like
       // "american" or a name like "F♯F♯GGAA".
-      else if (!/^[a-g][#b♯♭]?$/.test(word)) {
-        index = entry.words.findIndex((w, i) => !used.has(i) && w.startsWith(word));
+      else if (!isNote(word)) {
+        index = entryWords.findIndex((w, i) => !used.has(i) && w.startsWith(word));
       }
       if (index < 0) return;
       used.add(index);
