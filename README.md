@@ -40,6 +40,10 @@ build time (see `.env.example`), and each is left out when its key is missing:
   GraphQL API, using `GITHUB_ACCESS_TOKEN`. The old `/github` page redirects to
   the homepage (see `public/_redirects`).
 
+While developing, `pnpm dev` fills both sections with placeholder data instead
+of calling any API, so pages load instantly. Set `SITE_DATA=live` to fetch the
+real data, or `SITE_DATA=placeholder` to make `pnpm build` skip the fetches too.
+
 The bio is written in Markdown in `src/content/bio.md`. Besides the HTML page,
 the build writes a Markdown version of the whole page to `/index.md` (see
 `src/pages/index.md.ts`) for agents and other non-browser readers.
