@@ -35,6 +35,8 @@ A static Astro site (no framework components, Tailwind v4) served as static asse
 - `public/_headers` sets a CSP of `default-src 'none'` with no scripts allowed and `img-src 'self'`; adding JS or external images requires updating it. `/tuner` and `/tuner/sw.js` replace the site-wide CSP and Permissions-Policy using `!` (matching rules merge headers otherwise), allowing `script-src 'self'`, the microphone, the manifest, and the worker. Remote images (e.g. the GitHub avatar) must be optimized through `astro:assets` (allowed domains in `astro.config.mjs`).
 - `trailingSlash: "never"` with `build.format: "file"` preserves the old Next.js URLs; redirects are in `public/_redirects`.
 - Imports use the `@/*` → `src/*` alias.
+- `@emnapi/runtime` 1.x is a direct devDependency only so that `@astrojs/check`'s peer dependency resolves to it: Astro 7.5's compiler binding brings 2.0.0-beta, which `astro check` crashes on (`this.bridge.setLastError is not a function`). Drop it once `@astrojs/check` works with 2.0.
+- TypeScript stays on 6.x: `astro check` refuses TypeScript 7.
 
 ## Conventions
 
