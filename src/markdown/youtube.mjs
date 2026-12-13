@@ -38,6 +38,8 @@ export const youtubePlugin = {
         {
           type: "link",
           url: link.url,
+          // Opens YouTube in a new tab, so the post stays where the reader was.
+          data: { hProperties: { target: "_blank", rel: ["noopener", "noreferrer"] } },
           children: [
             {
               type: "image",
