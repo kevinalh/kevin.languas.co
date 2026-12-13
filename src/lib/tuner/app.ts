@@ -322,10 +322,32 @@ export function start(): void {
     }
     const open = options.length > 0;
     ui.suggestPanel.hidden = !open;
+    if (open) placePanel();
     ui.tuning.setAttribute("aria-expanded", String(open));
     if (open) ui.tuning.setAttribute("aria-activedescendant", `suggestion-${activeOption}`);
     else ui.tuning.removeAttribute("aria-activedescendant");
   }
+
+  /**
+   * Opens the list where there is room, so it never runs past the screen
+   * (or the on-screen keyboard) and scrolls along with the page: below the
+   * field when it fits, else above, sized to the space.
+   */
+  function placePanel(): void {
+    const viewport = window.visualViewport;
+    const height = viewport?.height ?? window.innerHeight;
+    const field = ui.tuning.getBoundingClientRect();
+    const top = field.top - (viewport?.offsetTop ?? 0);
+    const below = height - (top + field.height);
+    const above = top;
+    const wanted = Math.min(320, ui.suggestPanel.scrollHeight);
+    const up = below < wanted + 12 && above > below;
+    ui.suggestPanel.toggleAttribute("data-up", up);
+    ui.suggestPanel.style.maxHeight = `${Math.max(160, Math.min(320, (up ? above : below) - 12))}px`;
+  }
+  window.visualViewport?.addEventListener("resize", () => {
+    if (!ui.suggestPanel.hidden) placePanel();
+  });
 
   function close(): void {
     options = [];

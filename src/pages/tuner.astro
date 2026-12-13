@@ -313,11 +313,20 @@ const label = (cents: number) => point(cents, radius + 12);
     margin-top: 0.25rem;
     max-height: 20rem;
     overflow-y: auto;
+    /* Scrolling the list never scrolls the page behind it. */
+    overscroll-behavior: contain;
     border-radius: 0.75rem;
     border: 1px solid var(--line);
     background: var(--page);
     padding: 0.25rem;
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.15);
+  }
+  /* Opened above the field when there is more room there. */
+  .suggestions[data-up] {
+    top: auto;
+    bottom: 100%;
+    margin-top: 0;
+    margin-bottom: 0.25rem;
   }
   .count-filter {
     position: sticky;
