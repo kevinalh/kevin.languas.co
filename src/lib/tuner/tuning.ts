@@ -602,7 +602,53 @@ function fromNotes(tokens: Token[], hints: string[], preferred?: string): Sugges
 }
 
 /** Catalog entries whose name, instrument, or aliases match every query word. */
+/**
+ * Edit distance between `a` and `b`, counting a swap of two neighbouring
+ * letters ("stnad") as one edit, like the other typos.
+ */
+function editDistance(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+    }
+  }
+  return d[a.length][b.length];
+}
+
+/**
+ * Whether `typed` could be the start of `word` with a typo: "stanr" for
+ * "standard". One typo from four letters, two from eight; shorter words are
+ * too easily close to something else.
+ */
+function nearPrefix(typed: string, word: string): boolean {
+  const allowed = typed.length >= 8 ? 2 : typed.length >= 4 ? 1 : 0;
+  if (!allowed) return false;
+  // The typed text may be a letter short of or past the matching prefix.
+  for (let length = typed.length - allowed; length <= typed.length + allowed; length++) {
+    if (length > 0 && length <= word.length && editDistance(typed, word.slice(0, length)) <= allowed) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Catalog tunings whose names, instruments, aliases, or songs contain every
+ * typed word, whole or as a prefix. When nothing matches, words with a typo
+ * are tried as well, so "stanr" still finds the standard tunings.
+ */
 function fromNames(query: string[], preferred?: string): Suggestion[] {
+  const strict = matchNames(query, preferred, false);
+  return strict.length ? strict : matchNames(query, preferred, true);
+}
+
+function matchNames(query: string[], preferred: string | undefined, typos: boolean): Suggestion[] {
   if (!query.length) return [];
   const results: Suggestion[] = [];
   const isNote = (word: string) => /^[a-g][#b♯♭]?$/.test(word);
@@ -618,6 +664,9 @@ function fromNames(query: string[], preferred?: string): Suggestion[] {
       // "american" or a name like "F♯F♯GGAA".
       else if (!isNote(word)) {
         index = entryWords.findIndex((w, i) => !used.has(i) && w.startsWith(word));
+        if (index < 0 && typos) {
+          index = entryWords.findIndex((w, i) => !used.has(i) && nearPrefix(word, w));
+        }
       }
       if (index < 0) return;
       used.add(index);
