@@ -278,8 +278,10 @@ export function start(): void {
   // --- The tuning field: type, get suggestions, pick one. -----------------
 
   /** What the open list offers; null stands for chromatic. */
-  let options: (Pick<Suggestion, "strings" | "instrument" | "name" | "similar"> | null)[] =
-    [];
+  let options: (Pick<
+    Suggestion,
+    "strings" | "instrument" | "name" | "similar" | "songs"
+  > | null)[] = [];
   let activeOption = 0;
   let typedA4: number | undefined;
   /** Whether the field holds typed text rather than the current tuning. */
@@ -305,6 +307,12 @@ export function start(): void {
           notes.textContent = "Any note";
         }
         item.append(heading, notes);
+        if (option?.songs) {
+          const songs = document.createElement("span");
+          songs.className = "option-songs";
+          songs.textContent = `As in ${option.songs}`;
+          item.append(songs);
+        }
         return item;
       }),
     );

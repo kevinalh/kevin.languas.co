@@ -23,6 +23,8 @@ export interface Suggestion {
   name?: string;
   /** Template id, used to prefer the same instrument next time. */
   id: string;
+  /** Songs known to use it, e.g. "Chinchilla, Gibbon (TTNG)". */
+  songs?: string;
   /**
    * Whether the notes are shaped like `instrument` (allowing for the whole
    * thing tuned up or down), so "like a 5-string bass" is a fair comparison.
@@ -65,7 +67,15 @@ const TEMPLATES: Template[] = [
 const templateById = new Map(TEMPLATES.map((t) => [t.id, t]));
 
 /** Named tunings, found by searching their names. Never shown as a list. */
-const CATALOG: { id: string; name: string; notes: string; aliases?: string }[] = [
+const CATALOG: {
+  id: string;
+  /** Defaults to the notes' letters, as in "DADGAD". */
+  name?: string;
+  notes: string;
+  /** Songs that use it, for reference and search. */
+  songs?: string;
+  aliases?: string;
+}[] = [
   { id: "bass-4", name: "Standard", notes: "E1 A1 D2 G2" },
   { id: "bass-4", name: "Drop D", notes: "D1 A1 D2 G2" },
   { id: "bass-4", name: "E♭ standard", notes: "Eb1 Ab1 Db2 Gb2", aliases: "half step down" },
@@ -109,6 +119,147 @@ const CATALOG: { id: string; name: string; notes: string; aliases?: string }[] =
   { id: "guitar-7", name: "Standard", notes: "B1 E2 A2 D3 G3 B3 E4" },
   { id: "guitar-7", name: "Drop A", notes: "A1 E2 A2 D3 G3 B3 E4" },
   { id: "guitar-8", name: "Standard", notes: "F#1 B1 E2 A2 D3 G3 B3 E4" },
+  { id: "guitar-8", name: "Drop E", notes: "E1 B1 E2 A2 D3 G3 B3 E4" },
+  {
+    id: "guitar-8",
+    name: "E♭ standard",
+    notes: "F1 Bb1 Eb2 Ab2 Db3 Gb3 Bb3 Eb4",
+    songs: "most songs since Nothing (Meshuggah)",
+    aliases: "half step down",
+  },
+  {
+    id: "guitar-7",
+    name: "E♭ standard",
+    notes: "Bb1 Eb2 Ab2 Db3 Gb3 Bb3 Eb4",
+    songs: "Destroy Erase Improve, Chaosphere (Meshuggah)",
+    aliases: "half step down",
+  },
+  {
+    id: "guitar-8",
+    name: "D standard",
+    notes: "E1 A1 D2 G2 C3 F3 A3 D4",
+    songs: "Stengah, Glints Collide (Meshuggah)",
+    aliases: "whole full step down",
+  },
+  { id: "guitar-8", notes: "Bb0 Bb1 Eb2 Ab2 Db3 Gb3 Bb3 Eb4", songs: "Spasm (Meshuggah)" },
+
+  // Tunings known from songs, mostly per the Guitar Tunings Database
+  // (gtdb.org). They are named by their notes, as DADGAD is; the songs are a
+  // reference. Where a source gives only letters, each string takes the
+  // octave nearest its standard pitch, with unison pairs kept together.
+  {
+    id: "guitar-6",
+    name: "FACGCE",
+    notes: "F2 A2 C3 G3 C4 E4",
+    songs: "Never Meant, Stay Home (American Football); Crocodile (TTNG)",
+    aliases: "math rock midwest emo fmaj9 for sure this town needs guns",
+  },
+  {
+    id: "guitar-6",
+    notes: "D2 A2 E3 A3 C#4 D4",
+    songs: "Never Meant, second guitar (American Football)",
+    aliases: "rhythm",
+  },
+  {
+    id: "guitar-6",
+    notes: "E2 A2 C#3 G#3 B3 E4",
+    songs: "But the Regrets Are Killing Me (American Football)",
+  },
+  { id: "guitar-6", notes: "D2 A2 D3 A3 C#4 E4", songs: "Honestly? (American Football)" },
+  {
+    id: "guitar-6",
+    notes: "E2 A2 D3 A3 B3 E4",
+    songs: "You Know I Should Be Leaving Soon (American Football)",
+  },
+  {
+    id: "guitar-6",
+    notes: "D2 A2 E3 A3 B3 E4",
+    songs: "My Instincts Are the Enemy (American Football)",
+  },
+  { id: "guitar-6", notes: "F2 Bb2 F3 Bb3 C4 F4", songs: "Heir Apparent (American Football)" },
+  { id: "guitar-6", notes: "F2 A2 D3 G3 C4 E4", songs: "For Sure (American Football)" },
+  {
+    id: "guitar-6",
+    notes: "E2 B2 D#3 F#3 B3 D#4",
+    songs: "I'll See You When We're Both Not So Emotional (American Football)",
+    aliases: "ill were",
+  },
+  {
+    id: "guitar-6",
+    notes: "F2 G#2 D#3 F#3 A#3 D#4",
+    songs: "Chinchilla, Gibbon (TTNG)",
+    aliases: "this town needs guns",
+  },
+  {
+    id: "guitar-6",
+    notes: "C2 F2 C3 G3 C4 D#4",
+    songs: "Baboon, Lemur (TTNG)",
+    aliases: "this town needs guns open cadd11",
+  },
+  {
+    id: "guitar-6",
+    notes: "D2 A2 D3 F#3 A3 E4",
+    songs: "Panda, Empty Palms (TTNG)",
+    aliases: "this town needs guns",
+  },
+  {
+    id: "guitar-6",
+    notes: "C2 G2 D3 G3 B3 D4",
+    songs: "26 Is Dancier Than 4, And I'll Tell You For Why (TTNG)",
+    aliases: "this town needs guns ill if i sit still",
+  },
+  {
+    id: "guitar-6",
+    notes: "E2 B2 D#3 F#3 B3 E4",
+    songs: "Left Aligned, Adventure Stamina and Anger (TTNG)",
+    aliases: "this town needs guns",
+  },
+  { id: "guitar-6", notes: "E2 A2 D3 F#3 A3 E4", songs: "Elk (TTNG)", aliases: "this town needs guns" },
+  { id: "guitar-6", notes: "F2 G#2 D#3 G3 A#3 D#4", songs: "Pig (TTNG)", aliases: "this town needs guns" },
+  {
+    id: "guitar-6",
+    notes: "E2 G2 D3 G3 B3 E4",
+    songs: "Sugar Kane, Chapel Hill, Washing Machine (Sonic Youth)",
+    aliases: "queen bee and her pals teen age teenage riot",
+  },
+  {
+    id: "guitar-6",
+    notes: "F#2 F#2 G3 G3 A3 A3",
+    songs: "Schizophrenia, Drunken Butterfly, Tom Violence (Sonic Youth)",
+  },
+  {
+    id: "guitar-6",
+    notes: "G2 G2 C3 C3 Bb3 Bb3",
+    songs: "I Love Her All the Time, Ghost Bitch (Sonic Youth)",
+  },
+  {
+    id: "guitar-6",
+    notes: "G2 G2 D3 D3 G3 G4",
+    songs: "Teen Age Riot, Lee's guitar (Sonic Youth)",
+    aliases: "teenage ranaldo tunic song for karen open g5",
+  },
+  {
+    id: "guitar-6",
+    notes: "G2 A2 B2 D3 E4 G4",
+    songs: "Teen Age Riot, Thurston's guitar (Sonic Youth)",
+    aliases: "teenage moore",
+  },
+  { id: "guitar-6", notes: "C2 G2 D3 G3 C4 D4", songs: "Karen Revisited, Stones (Sonic Youth)" },
+  {
+    id: "guitar-6",
+    notes: "C2 G2 D3 A3 C4 D4",
+    songs: "What We Know, Thunderclap for Bobby Pyn (Sonic Youth)",
+  },
+  {
+    id: "guitar-6",
+    notes: "D2 A2 D3 A3 B3 B3",
+    songs: "Junkie's Promise (Sonic Youth)",
+    aliases: "junkies karen revisited pavement",
+  },
+  { id: "guitar-6", notes: "F#2 F#2 F#3 F#3 E4 B3", songs: "Kool Thing (Sonic Youth)" },
+  { id: "guitar-6", notes: "A2 C3 C3 G3 G#3 C4", songs: "Silver Rocket (Sonic Youth)" },
+  { id: "guitar-6", notes: "E2 G2 D3 G3 E4 D4", songs: "Dirty Boots (Sonic Youth)" },
+  { id: "guitar-6", notes: "D2 Eb2 Bb2 Eb3 G3 G4", songs: "Incinerate (Sonic Youth)" },
   { id: "ukulele", name: "Standard", notes: "G4 C4 E4 A4", aliases: "gcea uke" },
   { id: "ukulele", name: "Low G", notes: "G3 C4 E4 A4", aliases: "uke" },
   { id: "ukulele-baritone", name: "Standard", notes: "D3 G3 B3 E4", aliases: "uke" },
@@ -130,13 +281,15 @@ const keyOf = (midis: number[]) => midis.join(",");
 const catalog = CATALOG.map((entry) => {
   const strings = entry.notes.split(" ").map(parseNote);
   const instrument = templateById.get(entry.id)!.label;
+  const name = entry.name ?? strings.map((s) => s.name).join("");
   return {
     id: entry.id,
-    name: entry.name,
+    name,
+    songs: entry.songs,
     instrument,
     strings,
     key: keyOf(strings.map((s) => s.midi)),
-    words: words(`${entry.name} ${instrument} ${entry.aliases ?? ""}`),
+    words: words(`${name} ${instrument} ${entry.songs ?? ""} ${entry.aliases ?? ""}`),
   };
 });
 const catalogByKey = new Map(catalog.map((entry) => [`${entry.id}:${entry.key}`, entry]));
@@ -338,10 +491,12 @@ function fromNotes(tokens: Token[], hints: string[], preferred?: string): Sugges
     orders.forEach((order, reversed) => {
       for (const { strings, cost, similar } of fit(order, t)) {
         const name = nameOf(strings, t);
+        const songs = catalogByKey.get(`${t.id}:${keyOf(strings.map((s) => s.midi))}`)?.songs;
         results.push({
           strings,
           instrument: t.label,
           name,
+          songs,
           id: t.id,
           // A known tuning of this instrument is like it by definition.
           similar: similar || name !== undefined,
@@ -387,7 +542,11 @@ function fromNames(query: string[], preferred?: string): Suggestion[] {
     for (const word of query) {
       let index = entry.words.findIndex((w, i) => !used.has(i) && w === word);
       if (index >= 0) exact++;
-      else index = entry.words.findIndex((w, i) => !used.has(i) && w.startsWith(word));
+      // A note ("a" in "drop a", "f#") is not the start of a word like
+      // "american" or a name like "F♯F♯GGAA".
+      else if (!/^[a-g][#b♯♭]?$/.test(word)) {
+        index = entry.words.findIndex((w, i) => !used.has(i) && w.startsWith(word));
+      }
       if (index < 0) return;
       used.add(index);
     }
@@ -395,6 +554,7 @@ function fromNames(query: string[], preferred?: string): Suggestion[] {
       strings: entry.strings,
       instrument: entry.instrument,
       name: entry.name,
+      songs: entry.songs,
       id: entry.id,
       similar: true,
       // Catalog order (bass first), lifted by whole-word matches and by the
@@ -403,6 +563,31 @@ function fromNames(query: string[], preferred?: string): Suggestion[] {
     });
   });
   return results;
+}
+
+/**
+ * Catalog tunings with exactly the typed note names, for letters alone: odd
+ * tunings with unison strings ("F# F# G G A A") are too far from any
+ * instrument for octaves to be inferred, but the catalog knows them.
+ */
+function fromCatalogNotes(tokens: Token[], preferred?: string): Suggestion[] {
+  if (tokens.some((token) => token.octave !== undefined)) return [];
+  const classes = tokens.map((t) => pitchClass(spell(t.letter, t.accidental, 4).midi));
+  return catalog
+    .filter(
+      (entry) =>
+        entry.strings.length === classes.length &&
+        entry.strings.every((note, i) => pitchClass(note.midi) === classes[i]),
+    )
+    .map((entry) => ({
+      strings: entry.strings,
+      instrument: entry.instrument,
+      name: entry.name,
+      songs: entry.songs,
+      id: entry.id,
+      similar: true,
+      cost: -bonus(entry.id, [], preferred),
+    }));
 }
 
 const NAMED = {
@@ -537,7 +722,13 @@ export function suggest(
 
   if (tokens.length >= 2) {
     return {
-      suggestions: rank(limit(fromNotes(tokens, hints, preferred).filter(byCount))),
+      suggestions: rank(
+        limit(
+          [...fromCatalogNotes(tokens, preferred), ...fromNotes(tokens, hints, preferred)].filter(
+            byCount,
+          ),
+        ),
+      ),
       a4,
     };
   }
@@ -553,7 +744,7 @@ export function suggest(
 /** Instrument and name for a stored tuning, whose octaves are known. */
 export function describe(
   strings: Note[],
-): Pick<Suggestion, "instrument" | "name" | "id" | "similar"> {
+): Pick<Suggestion, "instrument" | "name" | "id" | "similar" | "songs"> {
   const tokens: Token[] = strings.map((s) => ({
     letter: s.name[0],
     accidental: s.name.includes("♯") ? "#" : s.name.includes("♭") ? "b" : "",
