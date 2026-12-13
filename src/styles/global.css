@@ -136,12 +136,33 @@ body {
 }
 
 /* YouTube thumbnails from src/markdown/youtube.mjs. The thumbnail is 4:3
-   with black bars, so it's cropped to the video's 16:9. */
+   with black bars, so it's cropped to the video's 16:9. The caption below
+   is the author's own, from the link's title. */
 .prose .video a {
   position: relative;
   display: block;
   overflow: hidden;
   border-radius: 0.5rem;
+  text-decoration: none;
+}
+/* The video's title along the top, over a fade, as on YouTube's player. */
+.prose .video .video-title {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 0.75rem 1rem 0;
+  /* The fade runs on below the text through a transparent border: overflow
+     is clipped at the padding edge, so a third line doesn't show in it. */
+  border-bottom: 2rem solid transparent;
+  background: linear-gradient(rgb(0 0 0 / 0.75), transparent);
+  color: white;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 .prose .video img {
   display: block;

@@ -2,17 +2,20 @@
 
 /**
  * Turns a paragraph that is only a YouTube link into the video's thumbnail,
- * linking to YouTube, with its title as a caption:
+ * linking to YouTube, with the video's title over it and an optional caption
+ * below:
  *
- *     [Video title](https://www.youtube.com/watch?v=…)
+ *     [Video title](https://www.youtube.com/watch?v=… "Optional caption")
  *     https://youtu.be/…
+ *
+ * The link text is the title; a bare link takes it from YouTube's oEmbed
+ * endpoint, best-effort. The link's quoted title, if any, is the caption.
  *
  * The thumbnail is an ordinary Markdown image, so Astro downloads and
  * optimizes it at build time (i.ytimg.com is in `image.domains`) and pages
- * load nothing from YouTube until a reader clicks. A bare link takes its
- * caption from YouTube's oEmbed endpoint, best-effort. If the thumbnail
- * can't be fetched (a deleted video, an offline build), the link is left as
- * it is, since a missing remote image would fail the build.
+ * load nothing from YouTube until a reader clicks. If the thumbnail can't be
+ * fetched (a deleted video, an offline build), the link is left as it is,
+ * since a missing remote image would fail the build.
  *
  * @type {NonNullable<import("@astrojs/markdown-satteri").SatteriProcessorOptions["mdastPlugins"]>[number]}
  */
@@ -31,6 +34,7 @@ export const youtubePlugin = {
     const text = link.children.map((child) => ("value" in child ? child.value : "")).join("");
     // A bare URL is its own link text.
     const title = text && text !== link.url ? text : await fetchTitle(link.url);
+    const caption = link.title;
     ctx.replaceNode(node, {
       type: "paragraph",
       data: { hName: "figure", hProperties: { className: ["video"] } },
@@ -41,18 +45,29 @@ export const youtubePlugin = {
           // Opens YouTube in a new tab, so the post stays where the reader was.
           data: { hProperties: { target: "_blank", rel: ["noopener", "noreferrer"] } },
           children: [
-            {
-              type: "image",
-              url: thumbnail,
-              alt: title ? `${title} (video on YouTube)` : "Video on YouTube",
-            },
+            // The title over the thumbnail names the link, so the image itself
+            // needs no alt text unless there's no title.
+            { type: "image", url: thumbnail, alt: title ? "" : "Video on YouTube" },
+            ...(title
+              ? [
+                  {
+                    type: "emphasis",
+                    data: { hName: "span", hProperties: { className: ["video-title"] } },
+                    children: [{ type: "text", value: title }],
+                  },
+                ]
+              : []),
           ],
         },
-        {
-          type: "emphasis",
-          data: { hName: "figcaption" },
-          children: [{ type: "text", value: title ? `${title} · YouTube` : "Watch on YouTube" }],
-        },
+        ...(caption
+          ? [
+              {
+                type: "emphasis",
+                data: { hName: "figcaption" },
+                children: [{ type: "text", value: caption }],
+              },
+            ]
+          : []),
       ],
     });
   },
