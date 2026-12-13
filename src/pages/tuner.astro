@@ -21,8 +21,15 @@ const label = (cents: number) => point(cents, radius + 12);
 
 <BaseLayout
   title={`Tuner · ${NAME}`}
-  description="A chromatic instrument tuner with guitar, bass, ukulele and string presets. Runs in your browser, works offline, and no audio ever leaves your device."
+  description="A precise tuner for any tuning: type the notes, like A# C# F# B E, or a name, like drop D. Runs in your browser, works offline, and no audio ever leaves your device."
   appleTouchIcon="/tuner/apple-touch-icon.png"
+  image={{
+    // Rendered by scripts/tuner-icons.mjs.
+    src: "/tuner/og.png",
+    alt: "Tuner: a needle gauge, for any tuning",
+    width: 1200,
+    height: 630,
+  }}
 >
   <link slot="head" rel="manifest" href="/tuner/manifest.webmanifest" />
 

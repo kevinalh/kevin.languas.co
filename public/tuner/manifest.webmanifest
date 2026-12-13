@@ -1,7 +1,7 @@
 {
   "name": "Tuner",
   "short_name": "Tuner",
-  "description": "Chromatic instrument tuner with bass, guitar and custom tunings.",
+  "description": "A precise tuner for any tuning. Type the notes or a name like drop D.",
   "id": "/tuner",
   "start_url": "/tuner",
   "scope": "/tuner",

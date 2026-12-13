@@ -1,5 +1,6 @@
-// Renders the tuner's app icons into public/tuner/. They're static, so rerun
-// this (`node scripts/tuner-icons.mjs`) only when the design changes.
+// Renders the tuner's app icons and link preview card into public/tuner/.
+// They're static, so rerun this (`node scripts/tuner-icons.mjs`) only when the
+// design changes. Card text uses Noto Sans, which must be installed locally.
 import { writeFile } from "node:fs/promises";
 import sharp from "sharp";
 
@@ -52,9 +53,34 @@ const png = (svg, size, file) =>
     .png({ compressionLevel: 9, palette: true })
     .toFile(`public/tuner/${file}`);
 
+/** The link preview card, laid out like the homepage's public/og.png. */
+async function card() {
+  const WIDTH = 1200;
+  const HEIGHT = 630;
+  const ICON = 300;
+  const iconPng = await sharp(Buffer.from(icon())).resize(ICON, ICON).png().toBuffer();
+  const svg = `
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+  width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
+  <rect width="${WIDTH}" height="${HEIGHT}" fill="#edf1ec" />
+  <image x="120" y="${(HEIGHT - ICON) / 2}" width="${ICON}" height="${ICON}"
+    xlink:href="data:image/png;base64,${iconPng.toString("base64")}" />
+  <g font-family="Noto Sans">
+    <text x="500" y="262" font-size="76" font-weight="700" fill="#1e2621">Tuner</text>
+    <text x="500" y="332" font-size="38" fill="#3d453f">For any tuning. Type the notes,</text>
+    <text x="500" y="384" font-size="38" fill="#3d453f">like A♯ C♯ F♯ B E, or drop D.</text>
+    <text x="500" y="466" font-size="30" font-weight="600" fill="#2e6f40">kevin.languas.co/tuner</text>
+  </g>
+</svg>`;
+  await sharp(Buffer.from(svg))
+    .png({ compressionLevel: 9, palette: true, quality: 90 })
+    .toFile("public/tuner/og.png");
+}
+
 await writeFile("public/tuner/icon.svg", icon({ dark: true }));
 await png(icon(), 192, "icon-192.png");
 await png(icon(), 512, "icon-512.png");
 await png(icon({ scale: 0.75, rounded: false }), 512, "icon-maskable-512.png");
 await png(icon({ rounded: false }), 180, "apple-touch-icon.png");
-console.log("Wrote icons to public/tuner/");
+await card();
+console.log("Wrote icons and og.png to public/tuner/");
