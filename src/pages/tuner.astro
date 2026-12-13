@@ -32,9 +32,9 @@ const label = (cents: number) => point(cents, radius + 12);
 >
   <link slot="head" rel="manifest" href="/tuner/manifest.webmanifest" />
 
-  <div class="mx-auto flex max-w-lg flex-col gap-6 px-5 py-8 sm:py-12">
+  <div class="mx-auto flex max-w-lg flex-col gap-4 px-4 pt-4 pb-6 sm:gap-6 sm:px-5 sm:py-12">
     <header class="flex items-baseline justify-between gap-4">
-      <h1 class="text-2xl font-bold">Tuner</h1>
+      <h1 class="text-xl font-bold sm:text-2xl">Tuner</h1>
       <a href="/" class="link text-sm">kevin.languas.co</a>
     </header>
 
@@ -43,11 +43,11 @@ const label = (cents: number) => point(cents, radius + 12);
       data-signal="off"
       data-tune="none"
       aria-label="Tuner display"
-      class="tuner-display rounded-2xl border border-line px-4 pt-6 pb-5"
+      class="tuner-display rounded-2xl border border-line px-4 pt-3 pb-3 sm:pt-6 sm:pb-5"
     >
       <div class="flex items-end justify-center">
-        <span id="note-name" class="text-8xl leading-none font-bold">–</span>
-        <span id="note-octave" class="-mb-2 ml-1 w-8 text-3xl font-semibold text-subtle"
+        <span id="note-name" class="text-7xl leading-none font-bold sm:text-8xl">–</span>
+        <span id="note-octave" class="-mb-1.5 ml-1 w-8 text-2xl font-semibold text-subtle sm:-mb-2 sm:text-3xl"
         ></span>
       </div>
       <p class="mt-2 flex h-5 justify-center">
@@ -60,7 +60,7 @@ const label = (cents: number) => point(cents, radius + 12);
 
       <svg
         viewBox={`0 0 ${cx * 2} ${cy + 16}`}
-        class="mx-auto mt-2 w-full max-w-sm"
+        class="mx-auto mt-1 w-full max-w-[17rem] sm:mt-2 sm:max-w-sm"
         role="img"
         aria-label="Needle: left is flat, right is sharp"
       >
@@ -85,12 +85,12 @@ const label = (cents: number) => point(cents, radius + 12);
         <circle cx={cx} cy={cy} r="5" class="gauge-hub" />
       </svg>
 
-      <div class="strobe mt-4" aria-hidden="true">
+      <div class="strobe mt-3 sm:mt-4" aria-hidden="true">
         <div id="strobe-coarse" class="strobe-band strobe-coarse"></div>
         <div id="strobe-fine" class="strobe-band strobe-fine"></div>
       </div>
 
-      <p id="hint" class="mt-4 text-center text-sm font-medium text-subtle">
+      <p id="hint" class="mt-3 text-center text-sm font-medium text-subtle">
         Tap start, then play a string
       </p>
     </section>
@@ -98,14 +98,14 @@ const label = (cents: number) => point(cents, radius + 12);
     <button
       id="toggle"
       type="button"
-      class="rounded-full bg-accent px-6 py-3 text-lg font-semibold text-(--page) hover:opacity-90 disabled:opacity-60"
+      class="rounded-full bg-accent px-6 py-2.5 text-lg sm:py-3 font-semibold text-(--page) hover:opacity-90 disabled:opacity-60"
     >
       Start tuning
     </button>
     <p id="status" role="status" class="-mt-2 text-center text-sm text-muted empty:hidden">
     </p>
 
-    <div class="flex flex-col gap-4 rounded-2xl border border-line p-4">
+    <div class="flex flex-col gap-3 rounded-2xl border border-line p-4 sm:gap-4">
       <div class="flex gap-2">
         <div class="relative flex min-w-0 flex-1 flex-col gap-1.5">
           <label for="tuning" class="text-sm font-medium text-muted">Tuning</label>
@@ -157,7 +157,7 @@ const label = (cents: number) => point(cents, radius + 12);
           />
         </div>
       </div>
-      <p id="reading" class="-mt-2 text-sm text-subtle"></p>
+      <p id="reading" class="-mt-1 text-sm text-subtle sm:-mt-2"></p>
 
       <div id="strings-group" class="flex flex-col gap-2" hidden>
         <div class="flex items-center justify-between gap-3">
@@ -175,7 +175,7 @@ const label = (cents: number) => point(cents, radius + 12);
             >
           </div>
         </div>
-        <div id="strings" class="flex flex-wrap gap-2"></div>
+        <div id="strings" class="flex gap-1.5"></div>
         <div id="strings-help" popover class="help">
           <p>
             The tuner follows the string you play.{" "}
@@ -337,14 +337,24 @@ const label = (cents: number) => point(cents, radius + 12);
     font-size: 0.7em;
   }
 
+  /* Seven or eight strings on a phone: smaller frequencies so they fit. */
+  @media (max-width: 30rem) {
+    #strings[data-many] :global(.string-hz) {
+      font-size: 0.625rem;
+    }
+  }
+  /* One row, sharing the width, so even eight strings fit on a phone. */
   #strings :global(button) {
     display: flex;
-    min-width: 3.5rem;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 4.5rem;
     flex-direction: column;
     align-items: center;
     border-radius: 0.75rem;
     border: 1px solid var(--line);
-    padding: 0.375rem 0.75rem;
+    padding: 0.375rem 0.125rem;
+    white-space: nowrap;
   }
   #strings :global(.string-note) {
     font-size: 1.125rem;
@@ -352,6 +362,7 @@ const label = (cents: number) => point(cents, radius + 12);
   }
   #strings :global(.string-hz) {
     font-size: 0.75rem;
+    letter-spacing: -0.01em;
     font-variant-numeric: tabular-nums;
     opacity: 0.75;
   }
@@ -370,10 +381,6 @@ const label = (cents: number) => point(cents, radius + 12);
   }
   #strings :global(button[aria-pressed="true"][data-tuned] .string-hz)::after {
     color: inherit;
-  }
-  #strings :global(button[aria-pressed="true"] .string-note)::before {
-    content: "🔒︎ ";
-    font-size: 0.7em;
   }
   .switch {
     appearance: none;

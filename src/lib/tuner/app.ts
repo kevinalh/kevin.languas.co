@@ -193,6 +193,7 @@ export function start(): void {
   }
 
   function renderStrings(): void {
+    ui.strings.toggleAttribute("data-many", strings.length >= 7);
     ui.strings.replaceChildren(
       ...strings.map((note, index) => {
         const button = document.createElement("button");
