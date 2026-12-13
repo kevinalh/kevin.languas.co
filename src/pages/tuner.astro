@@ -45,10 +45,16 @@ const label = (cents: number) => point(cents, radius + 12);
       aria-label="Tuner display"
       class="tuner-display rounded-2xl border border-line px-4 pt-3 pb-3 sm:pt-6 sm:pb-5"
     >
-      <div class="flex items-end justify-center">
-        <span id="note-name" class="text-7xl leading-none font-bold sm:text-8xl">–</span>
-        <span id="note-octave" class="-mb-1.5 ml-1 w-8 text-2xl font-semibold text-subtle sm:-mb-2 sm:text-3xl"
-        ></span>
+      <!-- The note name is centred on its own; the octave hangs off its right
+           side so it doesn't pull the letter left. -->
+      <div class="flex justify-center">
+        <span class="relative">
+          <span id="note-name" class="block text-7xl leading-none font-bold sm:text-8xl">–</span>
+          <span
+            id="note-octave"
+            class="absolute bottom-0 left-full -mb-1.5 ml-1 text-2xl leading-none font-semibold text-subtle sm:-mb-2 sm:text-3xl"
+          ></span>
+        </span>
       </div>
       <p class="mt-2 flex h-5 justify-center">
         <span id="lock-pill" class="lock-pill" hidden></span>
