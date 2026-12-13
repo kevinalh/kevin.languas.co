@@ -1,0 +1,28 @@
+---
+import { render } from "astro:content";
+import { formatDate, type Post, postUrl, readingMinutes } from "@/lib/posts";
+
+interface Props {
+  post: Post;
+  /** In a feed the title links to the post's own page. */
+  linked?: boolean;
+}
+
+const { post, linked = false } = Astro.props;
+const { Content } = await render(post);
+const Heading = linked ? "h2" : "h1";
+---
+
+<article>
+  <Heading class="text-3xl leading-tight font-bold text-balance">
+    {linked ? <a href={postUrl(post)} class="hover:underline">{post.data.title}</a> : post.data.title}
+  </Heading>
+  <p class="mt-2 text-sm text-subtle">
+    <time datetime={post.data.date.toISOString().slice(0, 10)}>{formatDate(post.data.date)}</time>{" "}
+    · {readingMinutes(post)} min read
+    {post.data.draft && <span class="text-accent"> · draft</span>}
+  </p>
+  <div class="prose mt-6">
+    <Content />
+  </div>
+</article>

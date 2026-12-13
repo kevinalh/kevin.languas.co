@@ -5,13 +5,16 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import Footer from "@/components/Footer.astro";
 import RecentlyListening from "@/components/RecentlyListening.astro";
 import RecentlyStarred from "@/components/RecentlyStarred.astro";
+import Writing from "@/components/Writing.astro";
 import { Content as Bio } from "@/content/bio.md";
 import { getPageData } from "@/lib/data";
+import { getPosts } from "@/lib/posts";
 import { EMAIL, profileLinks } from "@/lib/links";
 import { DESCRIPTION as description, NAME, ROLE } from "@/lib/site";
 
 const avatarPicture = "https://avatars.githubusercontent.com/u/3322228";
 const { topAlbums, listeningStats, repositories } = await getPageData();
+const posts = (await getPosts()).slice(0, 5);
 
 const person: Person = {
   "@type": "Person",
@@ -92,6 +95,7 @@ const ldSchema: WithContext<ProfilePage> = {
     set:html={JSON.stringify(ldSchema)}
   />
   <link slot="head" rel="alternate" type="text/markdown" href="/index.md" />
+  <link slot="head" rel="alternate" type="application/rss+xml" title={NAME} href="/rss.xml" />
 
   <div
     class="mx-5 mt-10 max-w-[1000px] sm:mx-[50px] sm:mt-20 md:mx-[100px] md:mt-[45px]"
@@ -117,6 +121,7 @@ const ldSchema: WithContext<ProfilePage> = {
     >
       <Bio />
     </div>
+    {posts.length > 0 && <Writing posts={posts} />}
     {topAlbums && <RecentlyListening albums={topAlbums} stats={listeningStats} />}
     {repositories && <RecentlyStarred repositories={repositories} />}
     <Footer />

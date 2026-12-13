@@ -1,0 +1,33 @@
+---
+import { formatDate, type Post, postUrl } from "@/lib/posts";
+
+interface Props {
+  posts: Post[];
+}
+
+const { posts } = Astro.props;
+---
+
+<section class="mt-12">
+  <h2 class="text-2xl font-bold">Writing</h2>
+  <p class="mt-1 text-sm text-subtle">
+    <a class="link" href="/blog">All posts →</a> · <a class="link" href="/rss.xml">RSS</a>
+  </p>
+  <ul class="mt-4 divide-y divide-line">
+    {
+      posts.map((post) => (
+        <li class="flex items-baseline gap-3 py-2">
+          <a href={postUrl(post)} class="min-w-0 flex-1 font-semibold hover:underline">
+            {post.data.title}
+          </a>
+          <time
+            class="shrink-0 text-xs text-subtle tabular-nums"
+            datetime={post.data.date.toISOString().slice(0, 10)}
+          >
+            {formatDate(post.data.date)}
+          </time>
+        </li>
+      ))
+    }
+  </ul>
+</section>

@@ -3,6 +3,7 @@ import { rawContent as bio } from "@/content/bio.md";
 import { getPageData } from "@/lib/data";
 import { formatPlays, formatStats, LASTFM_PROFILE_URL } from "@/lib/lastfm";
 import { EMAIL, GITHUB_STARS_URL, profileLinks } from "@/lib/links";
+import { formatDate, getPosts, postUrl } from "@/lib/posts";
 import { builtAtLabel, DESCRIPTION, NAME } from "@/lib/site";
 
 /** Escapes text from the APIs so it can't be read as Markdown syntax. */
@@ -16,9 +17,20 @@ function href(url: string): string {
 }
 
 /** The homepage as Markdown, for agents and other non-browser readers. */
-export const GET: APIRoute = async () => {
+export const GET: APIRoute = async ({ site }) => {
   const { topAlbums, listeningStats, repositories } = await getPageData();
   const sections = [`# ${NAME}`, DESCRIPTION, bio().trim()];
+
+  const posts = (await getPosts()).slice(0, 5);
+  if (posts.length) {
+    sections.push(
+      "## Writing",
+      `[All posts](${new URL("/blog", site)}) · [RSS](${new URL("/rss.xml", site)})`,
+      posts
+        .map((post) => `- [${escape(post.data.title)}](${new URL(postUrl(post), site)}) · ${formatDate(post.data.date)}`)
+        .join("\n"),
+    );
+  }
 
   if (topAlbums) {
     sections.push(

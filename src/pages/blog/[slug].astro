@@ -1,0 +1,21 @@
+---
+import Article from "@/components/Article.astro";
+import BlogLayout from "@/layouts/BlogLayout.astro";
+import { getPosts, type Post } from "@/lib/posts";
+import { NAME } from "@/lib/site";
+
+export async function getStaticPaths() {
+  return (await getPosts()).map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props as { post: Post };
+---
+
+<BlogLayout title={`${post.data.title} · ${NAME}`} description={post.data.description} ogType="article">
+  <div class="mt-12">
+    <Article post={post} />
+  </div>
+  <p class="mt-12 text-sm text-subtle">
+    <a href="/blog" class="link">← All posts</a> · Follow along by <a href="/rss.xml" class="link">RSS</a>.
+  </p>
+</BlogLayout>

@@ -1,0 +1,21 @@
+---
+import Article from "@/components/Article.astro";
+import BlogLayout from "@/layouts/BlogLayout.astro";
+import { getPosts } from "@/lib/posts";
+import { NAME } from "@/lib/site";
+
+// Every post in full, newest first. Once there are a dozen or so, split this
+// into pages with Astro's paginate().
+const posts = await getPosts();
+---
+
+<BlogLayout title={`Writing · ${NAME}`} description={`Posts by ${NAME}.`}>
+  <div class="mt-12 flex flex-col divide-y divide-line">
+    {posts.map((post) => (
+      <div class="py-12 first:pt-0">
+        <Article post={post} linked />
+      </div>
+    ))}
+  </div>
+  {posts.length === 0 && <p class="mt-12 text-subtle">Nothing here yet.</p>}
+</BlogLayout>
