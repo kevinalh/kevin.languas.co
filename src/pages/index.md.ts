@@ -3,7 +3,7 @@ import { rawContent as bio } from "@/content/bio.md";
 import { getPageData } from "@/lib/data";
 import { formatPlays, formatStats, LASTFM_PROFILE_URL } from "@/lib/lastfm";
 import { EMAIL, GITHUB_STARS_URL, profileLinks } from "@/lib/links";
-import { formatDate, getPosts, postUrl } from "@/lib/posts";
+import { getPosts, HOMEPAGE_POSTS, postUrl } from "@/lib/posts";
 import { builtAtLabel, DESCRIPTION, NAME } from "@/lib/site";
 
 /** Escapes text from the APIs so it can't be read as Markdown syntax. */
@@ -21,13 +21,17 @@ export const GET: APIRoute = async ({ site }) => {
   const { topAlbums, listeningStats, repositories } = await getPageData();
   const sections = [`# ${NAME}`, DESCRIPTION, bio().trim()];
 
-  const posts = (await getPosts()).slice(0, 5);
+  const allPosts = await getPosts();
+  const posts = allPosts.slice(0, HOMEPAGE_POSTS);
   if (posts.length) {
+    sections.push("## Writing");
+    if (allPosts.length > posts.length) sections.push(`[See all](${new URL("/blog", site)})`);
     sections.push(
-      "## Writing",
-      `[All posts](${new URL("/blog", site)}) · [RSS](${new URL("/rss.xml", site)})`,
       posts
-        .map((post) => `- [${escape(post.data.title)}](${new URL(postUrl(post), site)}) · ${formatDate(post.data.date)}`)
+        .map(
+          (post) =>
+            `- [${escape(post.data.title)}](${new URL(postUrl(post), site)}): ${escape(post.data.description)} · ${post.data.date.toISOString().slice(0, 10)}`,
+        )
         .join("\n"),
     );
   }

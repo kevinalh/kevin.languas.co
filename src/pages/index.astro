@@ -8,13 +8,14 @@ import RecentlyStarred from "@/components/RecentlyStarred.astro";
 import Writing from "@/components/Writing.astro";
 import { Content as Bio } from "@/content/bio.md";
 import { getPageData } from "@/lib/data";
-import { getPosts } from "@/lib/posts";
+import { getPosts, HOMEPAGE_POSTS } from "@/lib/posts";
 import { EMAIL, profileLinks } from "@/lib/links";
 import { DESCRIPTION as description, NAME, ROLE } from "@/lib/site";
 
 const avatarPicture = "https://avatars.githubusercontent.com/u/3322228";
 const { topAlbums, listeningStats, repositories } = await getPageData();
-const posts = (await getPosts()).slice(0, 5);
+const allPosts = await getPosts();
+const posts = allPosts.slice(0, HOMEPAGE_POSTS);
 
 const person: Person = {
   "@type": "Person",
@@ -121,7 +122,7 @@ const ldSchema: WithContext<ProfilePage> = {
     >
       <Bio />
     </div>
-    {posts.length > 0 && <Writing posts={posts} />}
+    {posts.length > 0 && <Writing posts={posts} more={allPosts.length > posts.length} />}
     {topAlbums && <RecentlyListening albums={topAlbums} stats={listeningStats} />}
     {repositories && <RecentlyStarred repositories={repositories} />}
     <Footer />

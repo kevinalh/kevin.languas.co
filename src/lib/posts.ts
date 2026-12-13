@@ -2,6 +2,9 @@ import { type CollectionEntry, getCollection } from "astro:content";
 
 export type Post = CollectionEntry<"posts">;
 
+/** Posts listed on the homepage; "See all" appears once there are more. */
+export const HOMEPAGE_POSTS = 5;
+
 /** Published posts, newest first; drafts too under `pnpm dev`. */
 export async function getPosts(): Promise<Post[]> {
   const posts = await getCollection("posts", (post) => import.meta.env.DEV || !post.data.draft);

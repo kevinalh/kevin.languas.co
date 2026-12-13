@@ -1,30 +1,34 @@
 ---
-import { formatDate, type Post, postUrl } from "@/lib/posts";
+import { type Post, postUrl } from "@/lib/posts";
 
 interface Props {
   posts: Post[];
+  /** Whether there are more posts than listed, so the blog is worth a link. */
+  more: boolean;
 }
 
-const { posts } = Astro.props;
+const { posts, more } = Astro.props;
 ---
 
 <section class="mt-12">
   <h2 class="text-2xl font-bold">Writing</h2>
-  <p class="mt-1 text-sm text-subtle">
-    <a class="link" href="/blog">All posts →</a> · <a class="link" href="/rss.xml">RSS</a>
-  </p>
+  {
+    more && (
+      <p class="mt-1 text-sm text-subtle">
+        <a class="link" href="/blog">See all →</a>
+      </p>
+    )
+  }
   <ul class="mt-4 divide-y divide-line">
     {
       posts.map((post) => (
         <li class="flex items-baseline gap-3 py-2">
-          <a href={postUrl(post)} class="min-w-0 flex-1 font-semibold hover:underline">
-            {post.data.title}
+          <a href={postUrl(post)} class="min-w-0 flex-1 truncate hover:underline">
+            <span class="font-semibold">{post.data.title}</span>
+            <span class="text-muted"> · {post.data.description}</span>
           </a>
-          <time
-            class="shrink-0 text-xs text-subtle tabular-nums"
-            datetime={post.data.date.toISOString().slice(0, 10)}
-          >
-            {formatDate(post.data.date)}
+          <time class="shrink-0 text-xs text-subtle tabular-nums">
+            {post.data.date.toISOString().slice(0, 10)}
           </time>
         </li>
       ))
