@@ -714,7 +714,28 @@ function fromCatalogNotes(tokens: Token[], preferred?: string): Suggestion[] {
 const NAMED = {
   standard: /\b([A-G])([#b]?)\s*standard\b/i,
   drop: /\bdrop(?:ped)?\s*([A-G])([#b]?)(?![a-z])/i,
+  // Only kept out of the notes, as in "Open D (D A D F# A D)"; the catalog
+  // has the open tunings themselves.
+  open: /\bopen\s*([A-G])([#b]?)(?![a-z#])/i,
 };
+
+/**
+ * Rewrites the ways tab sites and guides phrase a tuning ("1/2 step down",
+ * "down a whole step", "Standard tuning, capo 2") into words the catalog
+ * knows, and drops what doesn't change the open strings.
+ */
+function canonical(text: string): string {
+  return (
+    text
+      .replace(/(?:\b1\/2|½)[\s-]*(?:a\s+)?(?:step|tone)/gi, "half step")
+      .replace(/\b(?:1|one|full)[\s-]*(?:step|tone)\b/gi, "whole step")
+      .replace(/\bdown\s+(?:a\s+|one\s+)?(half|whole)[\s-]*(?:step|tone)\b/gi, "$1 step down")
+      .replace(/\b(?:half|semi)[\s-]*tone\b/gi, "half step")
+      // A capo moves the fingering, not the tuning.
+      .replace(/\b(?:no\s+)?capo\b(?:\s*(?:on|at)?\s*(?:\d{1,2}|[ivx]+)(?:st|nd|rd|th)?(?:\s*fret)?)?/gi, " ")
+      .replace(/\b(?:tunings?|tuned|tune)\b/gi, " ")
+  );
+}
 
 /**
  * "Drop X" and "X standard" for any root, on the hinted or preferred bass or
@@ -816,7 +837,7 @@ export function suggest(
   preferred?: string,
   strings?: number,
 ): { suggestions: Suggestion[]; a4?: number } {
-  const { text, a4 } = extractA4(normalize(input));
+  const { text, a4 } = extractA4(canonical(normalize(input)));
   const hints = hintsIn(text);
   const countMatch = /\b(\d{1,2})[\s-]*(?:strings?|str)\b/i.exec(text);
   const count = countMatch ? Number(countMatch[1]) : undefined;
@@ -827,7 +848,9 @@ export function suggest(
   let body = text.replace(countMatch?.[0] ?? "", " ");
   for (const pattern of Object.values(NAMED)) body = body.replace(pattern, " ");
   body = body.slice(body.lastIndexOf(":") + 1);
-  const tokens = tokenize(body);
+  let tokens = tokenize(body);
+  // Tabs list strings top line first, so "high to low" lists start high.
+  if (/\bhigh(?:est)?\s*(?:to|-|–|→|>)+\s*low(?:est)?\b/i.test(text)) tokens = tokens.reverse();
 
   const byCount = (s: Suggestion) => count === undefined || s.strings.length === count;
   const byHint = (s: Suggestion) => !hints.length || hints.some((h) => s.id.startsWith(h));
