@@ -151,6 +151,7 @@ export function start(): void {
     stringsGroup: byId("strings-group"),
     strings: byId("strings"),
     a4: byId<HTMLInputElement>("a4"),
+    a4Reset: byId<HTMLButtonElement>("a4-reset"),
   };
 
   // --- State: the strings (notes with octaves) and A4. --------------------
@@ -235,6 +236,9 @@ export function start(): void {
       restartSequence();
     }
     storage.set(STORAGE.a4, String(a4));
+    const custom = a4 !== DEFAULT_A4;
+    ui.a4Reset.hidden = !custom;
+    ui.a4.toggleAttribute("data-custom", custom);
     renderStrings();
     syncUrl();
   }
@@ -425,6 +429,13 @@ export function start(): void {
     if (value >= MIN_A4 && value <= MAX_A4) setA4(value, { fromField: true });
   });
   ui.a4.addEventListener("change", () => setA4(Number(ui.a4.value) || a4));
+  ui.a4Reset.addEventListener("click", () => {
+    // The button hides itself, so a keyboard user's focus moves to the field
+    // (a tap shouldn't, or it would open the on-screen keyboard).
+    const keyboard = ui.a4Reset.matches(":focus-visible");
+    setA4(DEFAULT_A4);
+    if (keyboard) ui.a4.focus();
+  });
 
   renderTuning();
   setA4(a4);
