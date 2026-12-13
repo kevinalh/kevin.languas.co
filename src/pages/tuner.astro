@@ -44,7 +44,10 @@ const label = (cents: number) => point(cents, radius + 12);
         <span id="note-octave" class="-mb-2 ml-1 w-8 text-3xl font-semibold text-subtle"
         ></span>
       </div>
-      <p class="mt-3 flex justify-center gap-4 text-sm text-subtle tabular-nums">
+      <p class="mt-2 flex h-5 justify-center">
+        <span id="lock-pill" class="lock-pill" hidden></span>
+      </p>
+      <p class="mt-1 flex justify-center gap-4 text-sm text-subtle tabular-nums">
         <span id="cents">&nbsp;</span>
         <span id="frequency">&nbsp;</span>
       </p>
@@ -140,16 +143,27 @@ const label = (cents: number) => point(cents, radius + 12);
       </div>
       <p id="reading" class="-mt-2 text-sm text-subtle"></p>
 
-      <div id="strings-group" hidden>
+      <div id="strings-group" class="flex flex-col gap-2" hidden>
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="text-sm font-medium text-muted">Strings</span>
+            <p id="mode" class="text-xs text-faint"></p>
+          </div>
+          <label class="flex shrink-0 cursor-pointer items-center gap-2 text-sm text-muted">
+            <input id="in-order" type="checkbox" role="switch" class="switch" />
+            Auto-lock
+          </label>
+        </div>
         <div id="strings" class="flex flex-wrap gap-2"></div>
-        <p class="mt-2 text-xs text-faint">
-          Follows the closest string. Tap one to lock it, and again to unlock.
-          Target frequencies in Hz.
+        <p class="text-xs text-faint">
+          Big retune, like E standard to drop A? Turn on auto-lock: it tunes
+          one string at a time, low to high, so a string that starts far off
+          isn't mistaken for its neighbour.
         </p>
       </div>
 
       <p class="text-xs text-faint">
-        Type notes in any form, like <code>A# C# F# B E</code> or
+        Type notes in any form, like <code>A# C# F# B E</code> or{" "}
         <code>BEADG</code>, or a name like <code>drop D</code>. Low string first.
       </p>
     </div>
@@ -335,6 +349,60 @@ const label = (cents: number) => point(cents, radius + 12);
     border-color: var(--accent);
     color: var(--page);
   }
+  #strings :global(button[data-tuned] .string-hz)::after {
+    content: " ✓";
+    color: var(--accent);
+  }
+  #strings :global(button[aria-pressed="true"][data-tuned] .string-hz)::after {
+    color: inherit;
+  }
+  #strings :global(button[aria-pressed="true"] .string-note)::before {
+    content: "🔒︎ ";
+    font-size: 0.7em;
+  }
+  .switch {
+    appearance: none;
+    position: relative;
+    width: 2.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    cursor: pointer;
+    border-radius: 9999px;
+    background: var(--line);
+    transition: background 150ms;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 0.125rem;
+    left: 0.125rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 9999px;
+    background: var(--page);
+    transition: transform 150ms;
+  }
+  .switch:checked {
+    background: var(--accent);
+  }
+  .switch:checked::after {
+    transform: translateX(1rem);
+  }
+  .switch:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .lock-pill {
+    border-radius: 9999px;
+    background: var(--accent);
+    color: var(--page);
+    padding: 0 0.6rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+  }
+
   #strings :global(sub) {
     margin-left: 1px;
     font-weight: 400;

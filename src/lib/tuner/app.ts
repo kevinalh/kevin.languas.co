@@ -23,12 +23,30 @@ const TEXT_INTERVAL = 100;
 /** Time constant of the needle's easing, in seconds. */
 const NEEDLE_SMOOTHING = 0.08;
 const RECENT_LIMIT = 5;
+/** How long a string must stay in tune to count as tuned (and unlock). */
+const TUNED_HOLD = 800;
+/** A tuned string loses its check mark once this many cents off. */
+const DETUNED = 10;
+/** A pitch returning after this long a silence is a new pluck. */
+const NOTE_GAP = 150;
+/** A level this many times the recent average is a new pluck. */
+const ATTACK_RATIO = 1.8;
+/** Time constant of the recent average level, in seconds. */
+const LEVEL_SMOOTHING = 0.4;
+/** Frames after a pluck over which its string is chosen. */
+const SETTLE_FRAMES = 3;
+/**
+ * A pluck that starts within a semitone of where the last note ended, this
+ * soon after it, is the same string again.
+ */
+const SAME_STRING_WINDOW = 4000;
 
 /** Settings kept between visits. Tunings are stored as notes with octaves. */
 const STORAGE = {
   a4: "tuner:a4",
   tuning: "tuner:strings",
   recent: "tuner:recent-strings",
+  inOrder: "tuner:auto-lock",
 };
 
 const storage = {
@@ -109,6 +127,9 @@ export function start(): void {
     tuning: byId<HTMLInputElement>("tuning"),
     suggestions: byId<HTMLUListElement>("suggestions"),
     reading: byId("reading"),
+    mode: byId("mode"),
+    lockPill: byId("lock-pill"),
+    inOrder: byId<HTMLInputElement>("in-order"),
     stringsGroup: byId("strings-group"),
     strings: byId("strings"),
     a4: byId<HTMLInputElement>("a4"),
@@ -125,6 +146,16 @@ export function start(): void {
   let described = strings.length ? describe(strings) : undefined;
   /** Index into `strings` the user locked, or null to follow the pitch. */
   let locked: number | null = null;
+  /** Strings that have held in tune since the tuning or A4 last changed. */
+  const tuned = new Set<number>();
+  /**
+   * Auto-lock: lock each untuned string in turn, low to high, moving on once
+   * it's in tune. For big retunes, where every string starts closer to its
+   * neighbour's note than its own.
+   */
+  let inOrder = storage.get(STORAGE.inOrder) === "true";
+  /** In auto-lock, a string was just finished; ignore it until a new pluck. */
+  let awaitingPluck = false;
   let recent: string[] = [];
   try {
     const parsed: unknown = JSON.parse(storage.get(STORAGE.recent) ?? "[]");
@@ -149,7 +180,12 @@ export function start(): void {
         button.type = "button";
         button.dataset.index = String(index);
         button.setAttribute("aria-pressed", String(locked === index));
+        if (tuned.has(index)) button.dataset.tuned = "";
         button.title = locked === index ? "Unlock" : "Lock to this string";
+        button.setAttribute(
+          "aria-label",
+          `${note.name}${note.octave}${tuned.has(index) ? ", in tune" : ""}${locked === index ? ", locked" : ""}`,
+        );
         const name = document.createElement("span");
         name.className = "string-note";
         name.append(noteMarkup(note));
@@ -167,12 +203,18 @@ export function start(): void {
     ui.tuning.value = notesText(strings);
     ui.reading.textContent = described ? title(described) : "Chromatic · tunes any note";
     renderStrings();
+    renderMode();
   }
 
   function setA4(value: number, { fromField = false } = {}): void {
     if (!Number.isFinite(value)) return;
+    const changed = clampA4(value) !== a4;
     a4 = clampA4(value);
     if (!fromField) ui.a4.value = String(a4);
+    if (changed) {
+      tuned.clear();
+      restartSequence();
+    }
     storage.set(STORAGE.a4, String(a4));
     renderStrings();
     syncUrl();
@@ -183,6 +225,9 @@ export function start(): void {
     strings = choice?.strings ?? [];
     described = strings.length ? describe(strings) : undefined;
     locked = null;
+    tuned.clear();
+    follow = undefined;
+    restartSequence();
     const text = formatTuning(strings);
     storage.set(STORAGE.tuning, text);
     if (text) {
@@ -331,7 +376,27 @@ export function start(): void {
     if (!button) return;
     const index = Number(button.dataset.index);
     locked = locked === index ? null : index;
+    awaitingPluck = false;
+    if (locked !== null) {
+      // Locking is for retuning, so start this string over.
+      tuned.delete(locked);
+      follow = { index: locked, midi: strings[locked].midi, at: performance.now(), slip: 0 };
+      inTuneSince = undefined;
+    }
     renderStrings();
+    renderMode();
+  });
+
+  ui.inOrder.addEventListener("change", () => {
+    inOrder = ui.inOrder.checked;
+    storage.set(STORAGE.inOrder, String(inOrder));
+    if (inOrder) restartSequence();
+    else {
+      locked = null;
+      awaitingPluck = false;
+      renderStrings();
+      renderMode();
+    }
   });
 
   ui.a4.addEventListener("input", () => {
@@ -342,6 +407,7 @@ export function start(): void {
 
   renderTuning();
   setA4(a4);
+  if (inOrder) restartSequence();
 
   // --- Audio --------------------------------------------------------------
 
@@ -366,6 +432,111 @@ export function start(): void {
   let coarseOffset = 0;
   let fineOffset = 0;
 
+  /**
+   * The string being tuned in auto mode: chosen when a string is plucked and
+   * kept while it rings, so gliding a peg past other strings' notes doesn't
+   * switch strings. `midi` and `at` are the last pitch heard and when;
+   * `slip` is how many octaves off the mic hears it, fixed per pluck.
+   */
+  let follow: { index: number; midi: number; at: number; slip: number } | undefined;
+  /** `follow` as it was when the current pluck started. */
+  let previousNote: typeof follow;
+  let framesSincePluck = Infinity;
+  let level = 0;
+  let inTuneSince: number | undefined;
+
+  function renderMode(): void {
+    const note = locked === null ? undefined : strings[locked];
+    const name = note ? `${note.name}${note.octave}` : "";
+    ui.lockPill.hidden = !note;
+    ui.lockPill.textContent = !note
+      ? ""
+      : inOrder
+        ? `${name} · string ${locked! + 1} of ${strings.length}`
+        : `Locked to ${name}`;
+    ui.inOrder.checked = inOrder;
+    if (inOrder) {
+      ui.mode.textContent = note
+        ? `Tuning ${name}, then the next string up. Tap a string to jump to it.`
+        : tuned.size === strings.length
+          ? "All strings in tune. Tap a string to tune it again."
+          : "Paused. Tap a string to carry on from it.";
+    } else {
+      ui.mode.textContent = note
+        ? `Locked to ${name} until it's in tune. Tap it again to unlock.`
+        : "Follows the string you play. Tap one to lock it.";
+    }
+  }
+
+  /** The first untuned string after `index`, wrapping around; null if done. */
+  function nextUntuned(index: number): number | null {
+    for (let step = 1; step <= strings.length; step++) {
+      const candidate = (index + step) % strings.length;
+      if (!tuned.has(candidate)) return candidate;
+    }
+    return null;
+  }
+
+  /** In auto-lock, starts over from the lowest untuned string. */
+  function restartSequence(): void {
+    awaitingPluck = false;
+    if (inOrder && strings.length) locked = nextUntuned(-1);
+    renderStrings();
+    renderMode();
+  }
+
+  /** The closest string by note name; octaves only separate repeats. */
+  function closestString(midi: number): number {
+    // A low string the mic hears an octave high still finds its string, and
+    // the two Ds of drop D are told apart by octave.
+    const distance = (note: Note) =>
+      Math.abs(semitonesWithinOctave(midi - note.midi)) + Math.abs(midi - note.midi) / 100;
+    let best = 0;
+    for (let i = 1; i < strings.length; i++) {
+      if (distance(strings[i]) < distance(strings[best])) best = i;
+    }
+    return best;
+  }
+
+  /** Which string the current pitch is for. */
+  function pickString(midi: number, now: number): number {
+    if (locked !== null) return locked;
+    if (follow && framesSincePluck > SETTLE_FRAMES) return follow.index;
+    // Just plucked: the same string again if it starts where it left off,
+    // otherwise whichever string is closest.
+    if (
+      previousNote &&
+      now - previousNote.at < SAME_STRING_WINDOW &&
+      Math.abs(midi - previousNote.midi) < 1
+    ) {
+      return previousNote.index;
+    }
+    return closestString(midi);
+  }
+
+  /** Marks strings tuned once they hold, and releases a lock when done. */
+  function trackTuned(index: number, cents: number, now: number): void {
+    if (Math.abs(cents) > IN_TUNE) {
+      inTuneSince = undefined;
+      if (Math.abs(cents) > DETUNED && tuned.delete(index)) renderStrings();
+      return;
+    }
+    inTuneSince ??= now;
+    if (now - inTuneSince < TUNED_HOLD || tuned.has(index)) return;
+    tuned.add(index);
+    if (locked === index) {
+      if (inOrder) {
+        locked = nextUntuned(index);
+        // The finished string is still ringing; wait for the next pluck.
+        awaitingPluck = locked !== null;
+      } else {
+        locked = null;
+      }
+      renderMode();
+    }
+    renderStrings();
+  }
+
   function setHint(text: string): void {
     if (ui.hint.textContent !== text) ui.hint.textContent = text;
   }
@@ -387,7 +558,23 @@ export function start(): void {
 
     audio.analyser.getFloatTimeDomainData(audio.buffer);
     const pitch = audio.detector.detect(audio.buffer);
+
+    // A new pluck: sound coming back after a gap, or a sudden jump in level.
+    let energy = 0;
+    for (const sample of audio.buffer) energy += sample * sample;
+    const rms = Math.sqrt(energy / audio.buffer.length);
+    const attack = rms > level * ATTACK_RATIO && framesSincePluck > SETTLE_FRAMES;
+    level += (rms - level) * (1 - Math.exp(-dt / LEVEL_SMOOTHING));
+    framesSincePluck++;
+
     if (pitch) {
+      if (attack || now - lastHeard > NOTE_GAP) {
+        framesSincePluck = 0;
+        awaitingPluck = false;
+        previousNote = follow;
+        pitches.length = 0;
+        inTuneSince = undefined;
+      }
       pitches.push(frequencyToMidi(pitch.frequency, a4));
       if (pitches.length > HISTORY) pitches.shift();
       lastHeard = now;
@@ -397,6 +584,17 @@ export function start(): void {
       return;
     }
     if (pitches.length === 0) return;
+    if (awaitingPluck && locked !== null) {
+      const next = strings[locked];
+      ui.display.dataset.signal = "off";
+      ui.display.dataset.tune = "none";
+      ui.noteName.textContent = next.name;
+      ui.noteOctave.textContent = String(next.octave);
+      ui.cents.textContent = "\u00a0";
+      ui.frequency.textContent = `→ ${midiToFrequency(next.midi, a4).toFixed(2)} Hz`;
+      setHint(`In tune ✓ · now pluck ${next.name}${next.octave}`);
+      return;
+    }
 
     const midi = median(pitches);
     let targetIndex = -1;
@@ -406,19 +604,17 @@ export function start(): void {
       target = noteFromMidi(Math.round(midi));
       cents = (midi - target.midi) * 100;
     } else {
-      // Match by note name first, so a low string the mic hears an octave
-      // high still finds its string; octaves only separate repeats such as
-      // the two Ds of drop D.
-      const distance = (note: Note) =>
-        Math.abs(semitonesWithinOctave(midi - note.midi)) + Math.abs(midi - note.midi) / 100;
-      targetIndex = locked ?? 0;
-      if (locked === null) {
-        for (let i = 1; i < strings.length; i++) {
-          if (distance(strings[i]) < distance(strings[targetIndex])) targetIndex = i;
-        }
-      }
+      targetIndex = pickString(midi, now);
       target = strings[targetIndex];
-      cents = semitonesWithinOctave(midi - target.midi) * 100;
+      // Whether the mic hears this string an octave off is settled when it's
+      // plucked and kept for the note, so a peg turned a long way reads as
+      // one continuous distance instead of jumping by an octave midway.
+      const sameNote =
+        follow?.index === targetIndex && framesSincePluck > SETTLE_FRAMES;
+      if (!sameNote) inTuneSince = undefined;
+      const slip = sameNote ? follow!.slip : 12 * Math.round((midi - target.midi) / 12);
+      follow = { index: targetIndex, midi, at: now, slip };
+      cents = (midi - target.midi - slip) * 100;
     }
     if (shownTarget !== target.midi) {
       shownTarget = target.midi;
@@ -428,6 +624,7 @@ export function start(): void {
     }
 
     const inTune = Math.abs(shownCents) <= IN_TUNE;
+    if (targetIndex >= 0) trackTuned(targetIndex, shownCents, now);
     ui.display.dataset.signal = "on";
     ui.display.dataset.tune = inTune ? "in" : "out";
     ui.needle.setAttribute(
