@@ -23,6 +23,12 @@ export interface Suggestion {
   name?: string;
   /** Template id, used to prefer the same instrument next time. */
   id: string;
+  /**
+   * Whether the notes are shaped like `instrument` (allowing for the whole
+   * thing tuned up or down), so "like a 5-string bass" is a fair comparison.
+   * Otherwise the instrument only placed the octaves.
+   */
+  similar: boolean;
   cost: number;
 }
 
@@ -234,26 +240,37 @@ function shiftCost(shift: number): number {
  * dropped a whole step. When completing, the rest follows from the last note
  * typed, so "A# C#" grows into A# C# F# B E rather than A# D# G# C# F#.
  */
-function fit(tokens: Token[], t: Template): { strings: Note[]; cost: number }[] {
+function fit(
+  tokens: Token[],
+  t: Template,
+): { strings: Note[]; cost: number; similar: boolean }[] {
   const partial = tokens.length < t.strings.length;
   const sharps = tokens.some((token) => token.accidental === "#");
   const flatsWritten = tokens.some((token) => token.accidental === "b");
-  const results: { strings: Note[]; cost: number }[] = [];
+  const results: { strings: Note[]; cost: number; similar: boolean }[] = [];
   for (const drop of [0, -2]) {
-    let best = { strings: [] as Note[], cost: Infinity };
+    let best = { strings: [] as Note[], cost: Infinity, similar: false };
     for (let shift = -7; shift <= 4; shift++) {
       let cost = shiftCost(shift) + (drop ? DROP_PENALTY : 0);
+      let off = 0;
       const targets = t.strings.map((midi, i) => midi + shift + (i === 0 ? drop : 0));
       const placed = tokens.map((token, i) => {
         const note = place(token, targets[i]);
         const weight = partial && i === tokens.length - 1 ? 3 : 1;
+        off += Math.abs(note.midi - targets[i]);
         cost += weight * Math.abs(note.midi - targets[i]);
         return note;
       });
       if (cost >= best.cost) continue;
       const flats = sharps ? false : flatsWritten || FLAT_ROOTS.has(pitchClass(E + shift));
       const rest = targets.slice(tokens.length).map((midi) => noteFromMidi(midi, flats));
-      best = { strings: [...placed, ...rest], cost };
+      // Similar: on average within a semitone per string on bass and guitar,
+      // which covers drop and open tunings but not, say, strings in fifths;
+      // half that elsewhere, as those are rarely retuned and a re-entrant
+      // banjo or ukulele loosely fits all sorts of lists.
+      const tolerance = /^(bass|guitar)/.test(t.id) ? 1 : 0.5;
+      const similar = off <= Math.max(2, tokens.length * tolerance);
+      best = { strings: [...placed, ...rest], cost, similar };
     }
     results.push(best);
   }
@@ -299,21 +316,35 @@ function bonus(id: string, hints: string[], preferred?: string): number {
 
 /** Suggestions from a list of notes, complete or partly typed. */
 function fromNotes(tokens: Token[], hints: string[], preferred?: string): Suggestion[] {
-  const results: Suggestion[] = [];
+  let results: Suggestion[] = [];
+  const explicit = tokens.every((token) => token.octave !== undefined);
   for (const t of TEMPLATES) {
     const complete = t.strings.length === tokens.length;
+    // Every octave written means every string written: nothing to complete.
+    if (!complete && explicit) continue;
     // Partial lists only complete to instruments people retune freely, and
     // are assumed to start from the lowest string; complete lists can be
     // written high to low.
     if (!complete && (t.strings.length < tokens.length || !/^(bass|guitar)/.test(t.id))) continue;
-    const orders = complete ? [tokens, tokens.toReversed()] : [tokens];
+    // With every octave written, the order is as given, unless it runs
+    // clearly from high to low.
+    const descending =
+      explicit && place(tokens[0], 0).midi > place(tokens[tokens.length - 1], 0).midi;
+    const orders = !complete
+      ? [tokens]
+      : explicit
+        ? [descending ? tokens.toReversed() : tokens]
+        : [tokens, tokens.toReversed()];
     orders.forEach((order, reversed) => {
-      for (const { strings, cost } of fit(order, t)) {
+      for (const { strings, cost, similar } of fit(order, t)) {
+        const name = nameOf(strings, t);
         results.push({
           strings,
           instrument: t.label,
-          name: nameOf(strings, t),
+          name,
           id: t.id,
+          // A known tuning of this instrument is like it by definition.
+          similar: similar || name !== undefined,
           cost:
             cost +
             t.prior +
@@ -324,14 +355,24 @@ function fromNotes(tokens: Token[], hints: string[], preferred?: string): Sugges
       }
     });
   }
+  // A fit to an instrument the notes don't resemble places octaves at
+  // random, so only resembling, playable ones are offered.
+  results = results.filter((result) => result.similar && playable(result.strings));
   if (!results.length && tokens.length >= 2) {
-    // A string count no instrument has: each string a little above the last.
+    // Shaped like no instrument we know: each string a little above the
+    // last, or exactly as written with octaves.
     const strings: Note[] = [];
     for (const token of tokens) {
       const previous = strings.at(-1)?.midi;
       strings.push(place(token, previous === undefined ? 28 : previous + 5));
     }
-    results.push({ strings, instrument: `${tokens.length}-string`, id: "custom", cost: 0 });
+    results.push({
+      strings,
+      instrument: `${tokens.length}-string`,
+      id: "custom",
+      similar: false,
+      cost: 0,
+    });
   }
   return results;
 }
@@ -355,6 +396,7 @@ function fromNames(query: string[], preferred?: string): Suggestion[] {
       instrument: entry.instrument,
       name: entry.name,
       id: entry.id,
+      similar: true,
       // Catalog order (bass first), lifted by whole-word matches and by the
       // instrument used last.
       cost: order / 100 - exact - bonus(entry.id, [], preferred),
@@ -411,7 +453,14 @@ function fromPattern(
   }
   const flats = written ? written === "b" : FLAT_ROOTS.has(pitchClass(E + shift));
   const strings = midis.map((midi) => noteFromMidi(midi, flats));
-  return [{ strings, instrument: t.label, name: nameOf(strings, t), id: t.id, cost: 0 }];
+  return [
+    { strings, instrument: t.label, name: nameOf(strings, t), id: t.id, similar: true, cost: 0 },
+  ];
+}
+
+/** Whether no string is below the lowest anyone tunes to. */
+function playable(strings: Note[]): boolean {
+  return strings.every((s) => s.midi >= LOWEST_STRING);
 }
 
 /**
@@ -423,7 +472,7 @@ function rank(suggestions: Suggestion[]): Suggestion[] {
   return suggestions
     .toSorted((a, b) => a.cost - b.cost)
     .filter(({ strings }) => {
-      if (strings.some((s) => s.midi < LOWEST_STRING)) return false;
+      if (!playable(strings)) return false;
       const key = keyOf(strings.map((s) => s.midi));
       if (seen.has(key)) return false;
       seen.add(key);
@@ -469,14 +518,16 @@ export function suggest(
 }
 
 /** Instrument and name for a stored tuning, whose octaves are known. */
-export function describe(strings: Note[]): Pick<Suggestion, "instrument" | "name" | "id"> {
+export function describe(
+  strings: Note[],
+): Pick<Suggestion, "instrument" | "name" | "id" | "similar"> {
   const tokens: Token[] = strings.map((s) => ({
     letter: s.name[0],
     accidental: s.name.includes("♯") ? "#" : s.name.includes("♭") ? "b" : "",
     octave: s.octave,
   }));
   const [best] = rank(fromNotes(tokens, [], undefined));
-  return best ?? { instrument: `${strings.length}-string`, id: "custom" };
+  return best ?? { instrument: `${strings.length}-string`, id: "custom", similar: false };
 }
 
 /** ASCII text of a tuning with octaves, for URLs and storage. */

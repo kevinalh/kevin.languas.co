@@ -1,6 +1,5 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import { NAME } from "@/lib/site";
 import { GAUGE } from "@/lib/tuner/gauge";
 import { DEFAULT_A4, MAX_A4, MIN_A4 } from "@/lib/tuner/notes";
 
@@ -20,7 +19,7 @@ const label = (cents: number) => point(cents, radius + 12);
 ---
 
 <BaseLayout
-  title={`Tuner · ${NAME}`}
+  title="Tuner"
   description="A precise tuner for any tuning: type the notes, like A# C# F# B E, or a name, like drop D. Runs in your browser, works offline, and no audio ever leaves your device."
   appleTouchIcon="/tuner/apple-touch-icon.png"
   image={{
@@ -320,6 +319,10 @@ const label = (cents: number) => point(cents, radius + 12);
   }
   .suggestions :global(.option-title) {
     font-weight: 600;
+  }
+  :global(.like) {
+    font-weight: 400;
+    color: var(--faint);
   }
   .suggestions :global(.option-notes) {
     font-size: 0.875rem;

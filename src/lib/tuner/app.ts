@@ -107,8 +107,27 @@ function notesText(strings: Note[]): string {
   return strings.map((s) => s.name).join(" ");
 }
 
-function title(item: Pick<Suggestion, "instrument" | "name">): string {
-  return item.name ? `${item.instrument} · ${item.name}` : item.instrument;
+/**
+ * A tuning's label: its name, then a faint "like a 5-string bass". The
+ * instrument is only a comparison, since any instrument can use any tuning.
+ */
+function label(
+  item: Pick<Suggestion, "instrument" | "name" | "similar" | "strings">,
+): DocumentFragment {
+  const fragment = document.createDocumentFragment();
+  if (!item.similar) {
+    // Shaped like no instrument we know: no comparison, just the count.
+    fragment.append(item.name ?? `${item.strings.length} strings`);
+    return fragment;
+  }
+  const instrument = item.instrument.toLowerCase();
+  // "an 8-string guitar", "a ukulele"; "8" and "11" are read with a vowel.
+  const article = /^(?:8|11|18|[aeio])/.test(instrument) ? "an" : "a";
+  const like = document.createElement("span");
+  like.className = "like";
+  like.textContent = ` · like ${article} ${instrument}`;
+  fragment.append(item.name ?? "Custom tuning", like);
+  return fragment;
 }
 
 export function start(): void {
@@ -201,7 +220,8 @@ export function start(): void {
 
   function renderTuning(): void {
     ui.tuning.value = notesText(strings);
-    ui.reading.textContent = described ? title(described) : "Chromatic · tunes any note";
+    if (described) ui.reading.replaceChildren(label({ ...described, strings }));
+    else ui.reading.textContent = "Chromatic · tunes any note";
     renderStrings();
     renderMode();
   }
@@ -241,7 +261,8 @@ export function start(): void {
   // --- The tuning field: type, get suggestions, pick one. -----------------
 
   /** What the open list offers; null stands for chromatic. */
-  let options: (Pick<Suggestion, "strings" | "instrument" | "name"> | null)[] = [];
+  let options: (Pick<Suggestion, "strings" | "instrument" | "name" | "similar"> | null)[] =
+    [];
   let activeOption = 0;
   let typedA4: number | undefined;
   /** Whether the field holds typed text rather than the current tuning. */
@@ -257,7 +278,8 @@ export function start(): void {
         item.setAttribute("aria-selected", String(index === activeOption));
         const heading = document.createElement("span");
         heading.className = "option-title";
-        heading.textContent = option ? title(option) : "Chromatic";
+        if (option) heading.append(label(option));
+        else heading.textContent = "Chromatic";
         const notes = document.createElement("span");
         notes.className = "option-notes";
         if (option) {
