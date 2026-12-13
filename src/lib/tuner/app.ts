@@ -146,7 +146,6 @@ export function start(): void {
     tuning: byId<HTMLInputElement>("tuning"),
     suggestions: byId<HTMLUListElement>("suggestions"),
     reading: byId("reading"),
-    mode: byId("mode"),
     lockPill: byId("lock-pill"),
     inOrder: byId<HTMLInputElement>("in-order"),
     stringsGroup: byId("strings-group"),
@@ -470,24 +469,16 @@ export function start(): void {
   function renderMode(): void {
     const note = locked === null ? undefined : strings[locked];
     const name = note ? `${note.name}${note.octave}` : "";
-    ui.lockPill.hidden = !note;
-    ui.lockPill.textContent = !note
-      ? ""
-      : inOrder
+    const allTuned = inOrder && strings.length > 0 && tuned.size === strings.length;
+    ui.lockPill.hidden = !note && !allTuned;
+    ui.lockPill.textContent = note
+      ? inOrder
         ? `${name} · string ${locked! + 1} of ${strings.length}`
-        : `Locked to ${name}`;
+        : `Locked to ${name}`
+      : allTuned
+        ? "All strings in tune ✓"
+        : "";
     ui.inOrder.checked = inOrder;
-    if (inOrder) {
-      ui.mode.textContent = note
-        ? `Tuning ${name}, then the next string up. Tap a string to jump to it.`
-        : tuned.size === strings.length
-          ? "All strings in tune. Tap a string to tune it again."
-          : "Paused. Tap a string to carry on from it.";
-    } else {
-      ui.mode.textContent = note
-        ? `Locked to ${name} until it's in tune. Tap it again to unlock.`
-        : "Follows the string you play. Tap one to lock it.";
-    }
   }
 
   /** The first untuned string after `index`, wrapping around; null if done. */
@@ -540,7 +531,10 @@ export function start(): void {
   function trackTuned(index: number, cents: number, now: number): void {
     if (Math.abs(cents) > IN_TUNE) {
       inTuneSince = undefined;
-      if (Math.abs(cents) > DETUNED && tuned.delete(index)) renderStrings();
+      if (Math.abs(cents) > DETUNED && tuned.delete(index)) {
+        renderStrings();
+        renderMode();
+      }
       return;
     }
     inTuneSince ??= now;
