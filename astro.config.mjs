@@ -5,6 +5,26 @@ import tailwindcss from "@tailwindcss/vite";
 import { satteri } from "@astrojs/markdown-satteri";
 import { mathPlugin } from "./src/markdown/math.mjs";
 import { youtubePlugin } from "./src/markdown/youtube.mjs";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+
+/**
+ * Astro keeps rendered posts in .astro/data-store.json and re-renders them
+ * only when a post or the config's JSON changes, which leaves out plugin
+ * code. Naming each plugin after a hash of its source re-renders posts when
+ * a plugin changes, instead of serving its old output.
+ * @template {{ name: string }} P
+ * @param {P} plugin
+ * @param {string} file
+ * @returns {P}
+ */
+const versioned = (plugin, file) => ({
+  ...plugin,
+  name: `${plugin.name}@${createHash("sha256")
+    .update(readFileSync(new URL(file, import.meta.url)))
+    .digest("hex")
+    .slice(0, 8)}`,
+});
 
 export default defineConfig({
   site: "https://kevin.languas.co",
@@ -20,8 +40,8 @@ export default defineConfig({
     // A paragraph that's only a YouTube link becomes its thumbnail.
     processor: satteri({
       features: { math: true },
-      mdastPlugins: [youtubePlugin],
-      hastPlugins: [mathPlugin],
+      mdastPlugins: [versioned(youtubePlugin, "./src/markdown/youtube.mjs")],
+      hastPlugins: [versioned(mathPlugin, "./src/markdown/math.mjs")],
     }),
   },
   vite: {

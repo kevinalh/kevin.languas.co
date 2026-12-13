@@ -17,7 +17,7 @@
  * fetched (a deleted video, an offline build), the link is left as it is,
  * since a missing remote image would fail the build.
  *
- * @type {NonNullable<import("@astrojs/markdown-satteri").SatteriProcessorOptions["mdastPlugins"]>[number]}
+ * @type {Extract<NonNullable<import("@astrojs/markdown-satteri").SatteriProcessorOptions["mdastPlugins"]>[number], { name: string }>}
  */
 export const youtubePlugin = {
   name: "youtube-thumbnail",

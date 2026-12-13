@@ -7,7 +7,7 @@ import katex from "katex";
  * The output is MathML only, which browsers draw natively, so pages need no
  * KaTeX stylesheet, fonts, or JavaScript.
  *
- * @type {NonNullable<import("@astrojs/markdown-satteri").SatteriProcessorOptions["hastPlugins"]>[number]}
+ * @type {Extract<NonNullable<import("@astrojs/markdown-satteri").SatteriProcessorOptions["hastPlugins"]>[number], { name: string }>}
  */
 export const mathPlugin = {
   name: "katex-mathml",
