@@ -37,6 +37,7 @@ A static Astro site (no framework components, Tailwind v4) served as static asse
 - Imports use the `@/*` → `src/*` alias.
 - `@emnapi/runtime` 1.x is a direct devDependency only so that `@astrojs/check`'s peer dependency resolves to it: Astro 7.5's compiler binding brings 2.0.0-beta, which `astro check` crashes on (`this.bridge.setLastError is not a function`). Drop it once `@astrojs/check` works with 2.0.
 - TypeScript stays on 6.x: `astro check` refuses TypeScript 7.
+- `pnpm-workspace.yaml` overrides `css-what` to 8.1+ for moderate advisories: svgo 4.1 (via Astro) pins `css-select` 6 and with it `css-what` 7. Drop the override once svgo moves to `css-select` 7.
 
 ## Conventions
 

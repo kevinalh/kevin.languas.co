@@ -10,3 +10,9 @@ strictDepBuilds: true
 # Fail the install when a package loses provenance or trusted publishing
 # compared to its earlier releases, a common sign of a hijacked account.
 trustPolicy: no-downgrade
+
+# svgo 4.1 (via astro) pins css-select 6, whose css-what 7 has moderate
+# advisories (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff).
+# Drop once svgo moves to css-select 7.
+overrides:
+  css-what: ^8.1.0
