@@ -5,6 +5,8 @@ import { DESCRIPTION, NAME } from "@/lib/site";
 
 export const GET: APIRoute = async ({ site }) =>
   rss({
+    // Post URLs have no trailing slash (trailingSlash: "never").
+    trailingSlash: false,
     title: NAME,
     description: DESCRIPTION,
     site: site!,

@@ -8,7 +8,7 @@
 // repo small, since git keeps every version of a file: Astro turns it into
 // WebP for the page at build time. Prints the Markdown to paste into the post.
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { mkdir, readFile, stat } from "node:fs/promises";
 import sharp from "sharp";
 
@@ -26,15 +26,21 @@ const [post, rawName, file] = args.filter((arg) => arg !== "--force");
 
 if (!post || !rawName) {
   console.error("Usage: pnpm image <post> <name> [file] [--force]");
-  console.error("  e.g. pnpm image a-tuner-for-weird-tunings bass-on-fire");
+  console.error("  e.g. pnpm image a-minimalist-tuner bass-on-fire");
   console.error("Without a file, the image is read from the clipboard.");
   process.exit(1);
 }
 
-if (!existsSync(new URL(`${post}.md`, POSTS))) {
-  console.error(`No post src/content/posts/${post}.md; check the name (without .md).`);
+// Posts are named "2026-12-13-a-minimalist-tuner.md"; the date can be left
+// out here. Images go in a folder named like the post's file.
+const postFile = readdirSync(POSTS).find(
+  (f) => f === `${post}.md` || (/^\d{4}-\d{2}-\d{2}-/.test(f) && f.slice(11) === `${post}.md`),
+);
+if (!postFile) {
+  console.error(`No post src/content/posts/${post}.md (with or without a date in front).`);
   process.exit(1);
 }
+const folder = postFile.replace(/\.md$/, "");
 
 // "Bass on fire!.png" becomes "bass-on-fire".
 const name = rawName
@@ -42,7 +48,7 @@ const name = rawName
   .toLowerCase()
   .replace(/[^a-z0-9]+/g, "-")
   .replace(/^-|-$/g, "");
-const relative = `images/${post}/${name}.avif`;
+const relative = `images/${folder}/${name}.avif`;
 const output = new URL(relative, POSTS);
 
 if (existsSync(output) && !force) {
