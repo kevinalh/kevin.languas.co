@@ -4,6 +4,7 @@ import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import { satteri } from "@astrojs/markdown-satteri";
 import { imageSizesPlugin } from "./src/markdown/images.mjs";
+import { lightboxPlugin } from "./src/markdown/lightbox.mjs";
 import { mathPlugin } from "./src/markdown/math.mjs";
 import { youtubePlugin } from "./src/markdown/youtube.mjs";
 import { createHash } from "node:crypto";
@@ -41,7 +42,10 @@ export default defineConfig({
     // A paragraph that's only a YouTube link becomes its thumbnail.
     processor: satteri({
       features: { math: true },
-      mdastPlugins: [versioned(youtubePlugin, "./src/markdown/youtube.mjs")],
+      mdastPlugins: [
+        versioned(youtubePlugin, "./src/markdown/youtube.mjs"),
+        versioned(lightboxPlugin, "./src/markdown/lightbox.mjs"),
+      ],
       hastPlugins: [
         versioned(mathPlugin, "./src/markdown/math.mjs"),
         versioned(imageSizesPlugin, "./src/markdown/images.mjs"),

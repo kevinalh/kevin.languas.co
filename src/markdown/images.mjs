@@ -19,7 +19,8 @@ export const imageSizesPlugin = {
   element: {
     filter: ["img"],
     visit(node, ctx) {
-      ctx.setProperty(node, "sizes", POST_IMAGE_SIZES);
+      // The enlarged copy in a lightbox (src/markdown/lightbox.mjs) has its own.
+      if (!node.properties?.sizes) ctx.setProperty(node, "sizes", POST_IMAGE_SIZES);
     },
   },
 };

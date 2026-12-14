@@ -197,3 +197,46 @@ body {
   color: var(--subtle);
   text-align: center;
 }
+
+/* Images that open larger, from src/markdown/lightbox.mjs. The overlay is a
+   popover: it opens and closes without JavaScript. */
+.prose .zoom-in {
+  display: block;
+  width: 100%;
+  cursor: zoom-in;
+}
+.prose .zoom-in img {
+  width: 100%;
+}
+.prose .lightbox {
+  /* Popovers sit centred in the top layer; drop the default box. */
+  margin: auto;
+  max-width: 92vw;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: white;
+  overflow: visible;
+}
+.prose .lightbox::backdrop {
+  background: rgb(0 0 0 / 0.85);
+}
+.prose .lightbox .zoom-out {
+  display: block;
+  cursor: zoom-out;
+}
+.prose .lightbox img {
+  /* As wide as the screen allows, up to the stored 1200px; a tall image is
+     limited by the height instead, leaving room for the description. */
+  width: min(92vw, 1200px);
+  height: auto;
+  max-height: calc(92vh - 4rem);
+  object-fit: contain;
+}
+.prose .lightbox-description {
+  max-width: 40rem;
+  margin: 0.75rem auto 0;
+  font-size: 0.9375rem;
+  text-align: center;
+  text-wrap: balance;
+}
