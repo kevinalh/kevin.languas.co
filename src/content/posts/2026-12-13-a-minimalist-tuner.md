@@ -59,11 +59,11 @@ gets close, except for the last two points.
 
 But I also wanted to add some personal touch to it. FACGCE is a rare tuning but I still like it enough for it to be a
 preset, for example. Well, [all software is free now](https://matduggan.com/so-all-software-is-free-as-in-money-now/)
-right? I spent some hours in the afternoon prompting Claude and a nice little [tuner](../tuner) came out of it.
+right? I spent some hours in the afternoon prompting Claude and a nice little [tuner](/tuner) came out of it.
 
 ![Screenshot of the tuner](./images/2026-12-13-a-minimalist-tuner/tuner-itself.avif "Minimalist but very flexible tuner")
 
 It looks very simple, and in fact it is. But it has all the aforementioned properties which makes it great for my use
 case.
 
-So yeah, next time I need a tuner I no longer need to Google around, just use [this little personal tool](../tuner)!
+So yeah, next time I need a tuner I no longer need to Google around, just use [this little personal tool](/tuner)!
