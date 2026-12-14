@@ -1,8 +1,13 @@
 // @ts-check
 import { createHash } from "node:crypto";
+import sharp from "sharp";
 
 /** How wide the enlarged image can be shown: nearly the whole screen. */
 const LIGHTBOX_SIZES = "min(92vw, 1200px)";
+/** The tallest an image is shown in the post (32rem); the overlay shows more. */
+const MAX_POST_HEIGHT = 512;
+/** The post column's width (BlogLayout's 42rem less its padding). */
+const COLUMN_WIDTH = 632;
 
 /**
  * Makes an image that stands alone in its paragraph open larger in an
@@ -19,7 +24,7 @@ const LIGHTBOX_SIZES = "min(92vw, 1200px)";
  */
 export const lightboxPlugin = {
   name: "lightbox",
-  paragraph(node, ctx) {
+  async paragraph(node, ctx) {
     if (node.children.length !== 1 || node.children[0].type !== "image") return;
     const image = node.children[0];
     const caption = image.title ?? "";
@@ -39,7 +44,14 @@ export const lightboxPlugin = {
             hName: "button",
             hProperties: { type: "button", popoverTarget: id, className: ["zoom-in"] },
           },
-          children: [{ type: "image", url: image.url, alt: image.alt ?? "" }],
+          children: [
+            {
+              type: "image",
+              url: image.url,
+              alt: image.alt ?? "",
+              data: { hProperties: await postSize(image.url, ctx.fileURL) },
+            },
+          ],
         },
         {
           type: "emphasis",
@@ -91,3 +103,30 @@ export const lightboxPlugin = {
     });
   },
 };
+
+/**
+ * The size to show a local image at in the post, as width and height
+ * attributes: its own, or for a tall image (a phone screenshot) one that is
+ * MAX_POST_HEIGHT tall, so it doesn't fill the screen. Astro then generates
+ * files at that size. Empty when the image can't be read, leaving it to Astro.
+ * @param {string} url
+ * @param {URL | undefined} fileURL
+ * @returns {Promise<Record<string, unknown>>}
+ */
+async function postSize(url, fileURL) {
+  if (!fileURL || /^[a-z]+:/i.test(url)) return {};
+  try {
+    const { width, height } = await sharp(new URL(url, fileURL).pathname).metadata();
+    if (!width || !height || (Math.min(width, COLUMN_WIDTH) * height) / width <= MAX_POST_HEIGHT) {
+      return {};
+    }
+    const shown = Math.round((width * MAX_POST_HEIGHT) / height);
+    // Plus a sharper copy for high-density screens, up to the original's width
+    // (Astro's constrained layout would skip it when the original is under
+    // 2×). Densities as text: the Markdown processor drops arrays of numbers.
+    const density = Math.min(2, width / shown).toFixed(2);
+    return { width: shown, height: MAX_POST_HEIGHT, densities: ["1x", `${density}x`], layout: "none" };
+  } catch {
+    return {};
+  }
+}

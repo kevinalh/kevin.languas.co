@@ -203,11 +203,17 @@ body {
    popover: it opens and closes without JavaScript. */
 .prose .zoom-in {
   display: block;
-  width: 100%;
+  /* As wide as the image, centred, so a narrow one isn't clickable beside it. */
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
   cursor: zoom-in;
 }
 .prose .zoom-in img {
-  width: 100%;
+  /* At its width attribute (its own width, or less for a tall image; see
+     lightbox.mjs), never wider than the column and never enlarged. */
+  max-width: 100%;
+  height: auto;
 }
 .prose .lightbox {
   /* Popovers sit centred in the top layer; drop the default box. */
