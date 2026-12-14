@@ -15,6 +15,11 @@ import { readFileSync } from "node:fs";
  * only when a post or the config's JSON changes, which leaves out plugin
  * code. Naming each plugin after a hash of its source re-renders posts when
  * a plugin changes, instead of serving its old output.
+ *
+ * The hash covers both the file on disk and the plugin's loaded code: when
+ * `astro dev` restarts itself after a config change it can keep an old copy
+ * of the plugin in memory, and hashing the file alone would then save that
+ * copy's output as if it came from the new one.
  * @template {{ name: string }} P
  * @param {P} plugin
  * @param {string} file
@@ -24,6 +29,7 @@ const versioned = (plugin, file) => ({
   ...plugin,
   name: `${plugin.name}@${createHash("sha256")
     .update(readFileSync(new URL(file, import.meta.url)))
+    .update(JSON.stringify(plugin, (_, value) => (typeof value === "function" ? String(value) : value)))
     .digest("hex")
     .slice(0, 8)}`,
 });
