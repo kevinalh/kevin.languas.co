@@ -7,7 +7,8 @@ const LIGHTBOX_SIZES = "min(92vw, 1200px)";
 /**
  * Makes an image that stands alone in its paragraph open larger in an
  * overlay when clicked, with its description below: the image's title
- * (`![alt](src "Description")`) if it has one, otherwise its alt text.
+ * (`![alt](src "Caption")`) if it has one, otherwise its alt text. The title
+ * is also shown as a caption under the image in the post.
  *
  * It's HTML only, through the popover API: the image is a button that shows
  * a popover, which closes on a click, Esc, or a click outside. So the blog
@@ -21,7 +22,8 @@ export const lightboxPlugin = {
   paragraph(node, ctx) {
     if (node.children.length !== 1 || node.children[0].type !== "image") return;
     const image = node.children[0];
-    const description = image.title || image.alt || "";
+    const caption = image.title ?? "";
+    const description = caption || image.alt || "";
     // Unique across /blog, which shows every post on one page.
     const count = /** @type {number} */ (ctx.data.lightboxes ?? 0) + 1;
     ctx.data.lightboxes = count;
@@ -76,6 +78,15 @@ export const lightboxPlugin = {
               : []),
           ],
         },
+        ...(caption
+          ? [
+              {
+                type: "emphasis",
+                data: { hName: "figcaption" },
+                children: [{ type: "text", value: caption }],
+              },
+            ]
+          : []),
       ],
     });
   },

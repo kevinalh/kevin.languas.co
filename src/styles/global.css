@@ -190,7 +190,8 @@ body {
 .prose .video a:hover::after {
   background: #e00;
 }
-.prose .video figcaption {
+.prose .video figcaption,
+.prose .zoomable figcaption {
   margin-top: 0.5em;
   font-size: 0.875rem;
   font-style: normal;
