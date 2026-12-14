@@ -3,6 +3,7 @@ import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import { satteri } from "@astrojs/markdown-satteri";
+import { imageSizesPlugin } from "./src/markdown/images.mjs";
 import { mathPlugin } from "./src/markdown/math.mjs";
 import { youtubePlugin } from "./src/markdown/youtube.mjs";
 import { createHash } from "node:crypto";
@@ -41,7 +42,10 @@ export default defineConfig({
     processor: satteri({
       features: { math: true },
       mdastPlugins: [versioned(youtubePlugin, "./src/markdown/youtube.mjs")],
-      hastPlugins: [versioned(mathPlugin, "./src/markdown/math.mjs")],
+      hastPlugins: [
+        versioned(mathPlugin, "./src/markdown/math.mjs"),
+        versioned(imageSizesPlugin, "./src/markdown/images.mjs"),
+      ],
     }),
   },
   vite: {
@@ -50,5 +54,8 @@ export default defineConfig({
   image: {
     // i.ytimg.com: YouTube thumbnails in posts (src/markdown/youtube.mjs).
     domains: ["avatars.githubusercontent.com", "i.ytimg.com"],
+    // Images get a srcset of several widths, up to their own, so smaller
+    // screens download smaller files (post images and YouTube thumbnails).
+    layout: "constrained",
   },
 });
